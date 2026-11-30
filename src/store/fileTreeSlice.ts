@@ -4,7 +4,6 @@ export type MediaType = 'IMAGE' | 'VIDEO' | 'MUSIC' | 'TEXT' | 'OTHER';
 
 export type FileTreeState = {
   route: string;
-  searchQuery?: string;
   source: 'storage' | 'search';
   mode: 'tree' | 'move' | 'copy';
   selectedPaths: string[];
@@ -56,9 +55,6 @@ const fileTreeSlice = createSlice({
     setSource(state, action: PayloadAction<'storage' | 'search'>) {
       state.source = action.payload;
     },
-    setSearchQuery(state, action: PayloadAction<string | undefined>) {
-      state.searchQuery = action.payload;
-    },
     setSelectedMediaTypes(state, action: PayloadAction<MediaType[] | undefined>) {
       state.selectedMediaTypes = action.payload;
     },
@@ -90,7 +86,6 @@ export const {
   addSelectedPath,
   toggleSelectedPath,
   setSource,
-  setSearchQuery,
   setSelectedMediaTypes,
   setMediaTypeSelected,
 } = fileTreeSlice.actions;

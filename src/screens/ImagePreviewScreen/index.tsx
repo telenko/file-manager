@@ -22,9 +22,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { theme } from '../../theme';
 import { usePreviewableContextFiles } from './usePreviewableContextFiles';
+import { FileManagerPath } from '../../common/types/navigation';
 
 export type ImageViewerScreenProps = {
-  route: { params: { route: string; sort: 'asc' | 'desc' } };
+  route: {
+    params: FileManagerPath;
+  };
 };
 
 const ItemPreview: React.FC<{
@@ -42,7 +45,7 @@ const ItemPreview: React.FC<{
 
 const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
   route: {
-    params: { route, sort },
+    params: { route, sort, searchQuery, source },
   },
 }) => {
   if (!route) {
@@ -54,8 +57,12 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
 
   // Використовуємо наш новий хук
   const { imagesInFolderSorted, parentPath } = usePreviewableContextFiles(
-    route,
-    sort,
+    {
+      route,
+      sort,
+      searchQuery,
+      source
+    }
   );
 
   const { width, height } = useWindowDimensions();
@@ -134,13 +141,12 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
 
   useEffect(() => {
     const timeLocalized = file?.mtimeMs
-      ? `${file?.mtimeMs ? new Date(file.mtimeMs).toLocaleDateString() : ''} ${
-          file?.mtimeMs
-            ? new Date(file.mtimeMs)
-                .toLocaleTimeString([], { hour12: false })
-                .replace(/^(\d{1}):/, '0$1:')
-            : ''
-        }`
+      ? `${file?.mtimeMs ? new Date(file.mtimeMs).toLocaleDateString() : ''} ${file?.mtimeMs
+        ? new Date(file.mtimeMs)
+          .toLocaleTimeString([], { hour12: false })
+          .replace(/^(\d{1}):/, '0$1:')
+        : ''
+      }`
       : '';
     navigation.setOptions({
       headerTitle: timeLocalized,

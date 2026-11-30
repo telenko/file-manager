@@ -29,6 +29,8 @@
     "createName": "Назва",
     "createDirConfirm": "Введіть назву нової папки",
     "details": "Деталі",
+    "showWithContext": "Показати в контексті",
+    "showWithContextTimedOut": "Файл не знайдено в індексі вчасно. Можливо, його ще не проіндексовано.",
     "gigabytes": "Гб",
     "megabytes": "Мб",
     "kilobytes": "Кб",

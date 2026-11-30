@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import i18n from '../../i18n/i18n';
 import { DirItem, FileApi } from '../../services/FileApi';
-import { NavigationProp } from '@react-navigation/native';
+import { StackActions, type NavigationProp } from '@react-navigation/native';
 import { FileManagerNavigation } from '../../common/types/navigation';
 import { getGlobalExceptionHandler } from '../../common/components/ExceptionHandler';
 
@@ -10,8 +10,11 @@ export const getRouteMetadatas = (
 ): any => {
   const { routes = [], index = 0 } = navigator.getState() ?? {};
   const currentRoute = routes[index];
-  const { route, ...routeMetadatas } = currentRoute?.params ?? {};
-  return routeMetadatas;
+  return Object.fromEntries(
+    Object.entries(currentRoute?.params ?? {}).filter(
+      ([key]) => key !== 'route' && key !== 'scrollTo',
+    ),
+  );
 };
 
 export const getRouteDirectory = (
@@ -104,6 +107,19 @@ export const FileGuiHelper = {
       source: 'storage',
     });
   },
+  showInIndex: (
+    path: string,
+    navigator: NavigationProp<FileManagerNavigation>,
+  ) => {
+    navigator.dispatch(
+      StackActions.replace('FileTree', {
+        route: FileApi.ROOT_PATH,
+        source: 'search',
+        mode: 'tree',
+        scrollTo: path,
+      }),
+    );
+  },
   openSearch: (
     navigator: NavigationProp<FileManagerNavigation>,
     replace: boolean = false,
@@ -119,6 +135,7 @@ export const FileGuiHelper = {
     content: DirItem,
     navigator: NavigationProp<FileManagerNavigation>,
     sort: 'asc' | 'desc' = 'asc',
+    searchQuery = '',
   ) => {
     if (!FileApi.isFileViewable(content)) {
       return;
@@ -128,6 +145,7 @@ export const FileGuiHelper = {
       route: content.path,
       sort,
       ...getRouteMetadatas(navigator),
+      searchQuery,
     });
   },
 };

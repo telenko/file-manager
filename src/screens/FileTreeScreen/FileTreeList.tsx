@@ -20,6 +20,7 @@ import type { DirItem } from '../../services/FileApi';
 
 export type FileTreeListRef = {
   updateSelection: (selectedPaths: string[]) => void;
+  scrollToIndex: (index: number) => void;
 };
 
 type FileTreeListProps = {
@@ -57,6 +58,23 @@ const FileTreeList = forwardRef<FileTreeListRef, FileTreeListProps>(
     const extendedStateRef = useRef({ selectedPaths: [] as string[] });
     const visibleIndicesRef = useRef<number[]>([]);
     const verifyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const onLayoutWorkersRef = useRef<Array<() => void>>([]);
+    const isLayoutReady = useRef(false);
+
+    const flushLayoutWorkers = useCallback(() => {
+      if (!isLayoutReady.current || onLayoutWorkersRef.current.length === 0) {
+        return;
+      }
+      const workers = onLayoutWorkersRef.current.splice(0);
+      requestAnimationFrame(() => {
+        workers.forEach(worker => worker());
+      });
+    }, []);
+
+    useEffect(() => {
+      isLayoutReady.current = false;
+      onLayoutWorkersRef.current = [];
+    }, [scrollKey]);
 
     const verifyCurrentVisibleFiles = useCallback(() => {
       const visiblePaths = visibleIndicesRef.current
@@ -92,10 +110,14 @@ const FileTreeList = forwardRef<FileTreeListRef, FileTreeListProps>(
 
     const handleVisibleIndicesChanged = useCallback(
       (indices: number[]) => {
+        if (!isLayoutReady.current && indices.length > 0) {
+          isLayoutReady.current = true;
+        }
         visibleIndicesRef.current = indices;
         scheduleVisibleFilesVerification();
+        flushLayoutWorkers();
       },
-      [scheduleVisibleFilesVerification],
+      [scheduleVisibleFilesVerification, flushLayoutWorkers],
     );
 
     useEffect(() => {
@@ -117,6 +139,18 @@ const FileTreeList = forwardRef<FileTreeListRef, FileTreeListProps>(
         updateSelection(selectedPaths: string[]) {
           extendedStateRef.current.selectedPaths = selectedPaths;
           listRef.current?.forceRerender();
+        },
+        scrollToIndex(index: number) {
+          const scrollWorker = () => {
+            listRef.current?.scrollToIndex(index, false);
+          };
+
+          if (!isLayoutReady.current) {
+            onLayoutWorkersRef.current.push(scrollWorker);
+            return;
+          }
+
+          scrollWorker();
         },
       }),
       [],

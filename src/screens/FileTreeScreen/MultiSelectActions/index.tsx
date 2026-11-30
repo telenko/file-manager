@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Menu } from 'react-native-paper';
 import { DirItem, FileApi } from '../../../services/FileApi';
 import { NavigationProp } from '@react-navigation/native';
-import { FileManagerNavigation } from '../../../common/types/navigation';
+import { FileManagerNavigation, FileManagerPath } from '../../../common/types/navigation';
 import ActionButton from '../../../common/components/ActionButton';
 import { useTranslation } from 'react-i18next';
 import { useExceptionHandler } from '../../../common/components/ExceptionHandler';
@@ -19,7 +19,7 @@ const MultiSelectActions: React.FC<{
   navigation: NavigationProp<FileManagerNavigation>;
   selectedPaths: string[];
   setSelectedPaths: (v: string[]) => void;
-}> = ({ dirItems, navigation, selectedPaths, setSelectedPaths }) => {
+} & FileManagerPath> = ({ dirItems, navigation, selectedPaths, setSelectedPaths, searchQuery, source }) => {
   const fileManager = useFileManager();
   const dirItemsForOperations = dirItems.filter(dirItem => {
     return selectedPaths.includes(dirItem.path);
@@ -34,6 +34,16 @@ const MultiSelectActions: React.FC<{
     }
     const item = dirItemsForOperations[0];
     return [
+      {
+        title: t('showWithContext'),
+        key: 'showWithContext',
+        // @TODO AI change icon to something more appropriate
+        icon: 'file-multiple-outline',
+        enabled: source === 'search' && searchQuery?.trim() && !!item.isFile,
+        onPress: () => {
+          fileManager.showInIndex(item.path, navigation);
+        },
+      },
       {
         title: t('openWith'),
         icon: 'open-in-app',
@@ -71,7 +81,7 @@ const MultiSelectActions: React.FC<{
           menuItem.onPress();
         },
       }));
-  }, [dirItemsForOperations]);
+  }, [dirItemsForOperations, searchQuery, source]);
 
   return (
     <View

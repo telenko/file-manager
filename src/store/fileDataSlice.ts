@@ -8,6 +8,7 @@ type FileDataState = {
   videoPreviews: Record<string, string>;
   indexFiles: string[];
   searchFiles: string[];
+  indexReady?: boolean;
 };
 
 export const resolveFilePaths = (
@@ -25,6 +26,7 @@ const initialState: FileDataState = {
   videoPreviews: {},
   indexFiles: [],
   searchFiles: [],
+  indexReady: false,
 };
 
 const addFileReferences = (state: FileDataState, items: DirItem[]) => {
@@ -94,6 +96,9 @@ const fileDataSlice = createSlice({
     appendSearchFiles(state, action: PayloadAction<DirItem[]>) {
       state.searchFiles.push(...addFileReferences(state, action.payload));
     },
+    setIndexReady(state, action: PayloadAction<boolean>) {
+      state.indexReady = action.payload;
+    },
     removeFiles(state, action: PayloadAction<string[]>) {
       const removedPaths = action.payload;
       const isRemoved = (path: string) =>
@@ -133,5 +138,6 @@ export const {
   setSearchFiles,
   appendSearchFiles,
   removeFiles,
+  setIndexReady,
 } = fileDataSlice.actions;
 export default fileDataSlice.reducer;

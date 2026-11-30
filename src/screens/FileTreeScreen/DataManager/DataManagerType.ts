@@ -4,7 +4,7 @@ import { FileTreeState } from '../../../store/fileTreeSlice';
 
 export type DataManagerType = {
   isActive: boolean;
-  load(): Promise<void>;
+  load(preferCache?: boolean): Promise<void>;
   loadNext?(): Promise<void>;
   dirItems: DirItem[];
   layoutItems: LayoutItem[];
@@ -19,5 +19,7 @@ export type DataManagerHookType = (route: {
   route: FileTreeState['route'];
   mode: FileTreeState['mode'];
   source: FileTreeState['source'];
+  searchQuery?: string;
   isActive?: boolean;
+  onComplete?: () => void;
 }) => DataManagerType;

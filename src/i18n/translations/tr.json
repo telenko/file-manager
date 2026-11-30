@@ -29,6 +29,8 @@
     "createName": "Ad",
     "createDirConfirm": "Yeni klasörün adını girin",
     "details": "Detaylar",
+    "showWithContext": "Bağlam içinde göster",
+    "showWithContextTimedOut": "Dosya dizinde zamanında bulunamadı. Henüz dizine eklenmemiş olabilir.",
     "gigabytes": "GB",
     "megabytes": "MB",
     "kilobytes": "KB",

@@ -29,6 +29,8 @@
     "createName": "Name",
     "createDirConfirm": "Geben Sie den Namen des neuen Ordners ein",
     "details": "Details",
+    "showWithContext": "Im Kontext anzeigen",
+    "showWithContextTimedOut": "Die Datei wurde nicht rechtzeitig im Index gefunden. Möglicherweise wurde sie noch nicht indiziert.",
     "gigabytes": "Gb",
     "megabytes": "Mb",
     "kilobytes": "Kb",

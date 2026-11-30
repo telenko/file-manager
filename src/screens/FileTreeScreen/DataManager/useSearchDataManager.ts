@@ -51,14 +51,11 @@ export const resolveSearchResultIntoDirItem = async (
 };
 
 export const useSearchDataManager: DataManagerHookType = ({
+  searchQuery = '',
   isActive = true,
 }): DataManagerType => {
   const { i18n } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
-
-  const searchText = useSelector(
-    (state: RootState) => state.fileTree.searchQuery || '',
-  );
 
   const paths = useSelector((state: RootState) =>
     isActive ? state.fileData.searchFiles : EMPTY_PATHS,
@@ -88,8 +85,8 @@ export const useSearchDataManager: DataManagerHookType = ({
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
-  const latestQueryRef = useRef(searchText.trim());
-  latestQueryRef.current = searchText.trim();
+  const latestQueryRef = useRef(searchQuery.trim());
+  latestQueryRef.current = searchQuery.trim();
   const isActiveRef = useRef(isActive);
   isActiveRef.current = isActive;
 
@@ -210,7 +207,7 @@ export const useSearchDataManager: DataManagerHookType = ({
       return;
     }
 
-    const query = searchText.trim();
+    const query = searchQuery.trim();
 
     // Інвалідуємо попередній пошук відразу після зміни запиту.
     ++requestIdRef.current;
@@ -244,7 +241,7 @@ export const useSearchDataManager: DataManagerHookType = ({
     };
   }, [
     isActive,
-    searchText,
+    searchQuery,
     selectedMediaTypes,
     loadPage,
     updateItemsAndProvider,

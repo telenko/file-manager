@@ -29,6 +29,8 @@
     "createName": "Nazwa",
     "createDirConfirm": "Wprowadź nazwę nowego folderu",
     "details": "Szczegóły",
+    "showWithContext": "Pokaż w kontekście",
+    "showWithContextTimedOut": "Nie znaleziono pliku w indeksie na czas. Być może nie został jeszcze zaindeksowany.",
     "gigabytes": "GB",
     "megabytes": "MB",
     "kilobytes": "KB",

@@ -5,7 +5,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Searchbar } from 'react-native-paper';
 import { FileApi } from '../../services/FileApi';
 import FilePathBreadCrumb from './FilePathBreadCrumb';
 import { useNavigation } from '../../common/hooks/useNavigation';
@@ -21,9 +20,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../store';
 import {
   clearVideoPreviews,
-  // setDirectoryItems,
 } from '../../store/fileDataSlice';
-// import { restoreFileItem, storeFileItem } from '../../store/fileData';
 import { useTranslation } from 'react-i18next';
 import { navigateFromSelectable } from '../../common/utils/navigator';
 import { useFileManager } from '../../widgets/FileManager';
@@ -58,11 +55,16 @@ import {
 import { DebouncedSearchbar } from './DebouncedSearchbar';
 import { isGroupHeaderItem, type LayoutItem } from './DataManager/LayoutItem';
 import { HeaderItem } from './HeaderItem';
+import type { FileTreeListRef } from './FileTreeList';
+import { SearchQueryProvider, useSearchQuery } from './SearchQueryContext';
+import { useScrollToIndexEffect } from './useScrollToIndex';
+import { LoadingOverlay } from '../../common/components/LoadingOverlay';
 
 export type FileScreenProps = {
   route: {
     params: {
       route: string;
+      scrollTo?: string;
       source?: FileTreeState['source'];
       mode?: FileTreeState['mode'];
       fromRoute?: string[];
@@ -70,12 +72,14 @@ export type FileScreenProps = {
   };
 };
 
-const FileScreen: React.FC<FileScreenProps> = stackRoute => {
+const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
   const {
     route: {
-      params: { route, ...routeMetadatas },
+      params: { route: routeWithQuery, ...routeMetadatas },
     },
   } = stackRoute;
+  const route = routeWithQuery;
+  const targetScrollPath = routeMetadatas.scrollTo;
   const { width: SCREEN_WIDTH } = useWindowDimensions();
   const scrollIndicator = useScrollIndicatorState();
   const navigator = useNavigation();
@@ -84,24 +88,43 @@ const FileScreen: React.FC<FileScreenProps> = stackRoute => {
   const dispatch = useDispatch<AppDispatch>();
   const { selectedPaths } = useFileTreeContext();
   const reduxSource = useSelector((state: RootState) => state.fileTree.source);
+  const { searchQuery } = useSearchQuery();
   const source = routeMetadatas.source || reduxSource;
+  const isIndex = source === 'search' && !searchQuery?.trim();
   const { setSelectedPaths, setFileTree } = useFileTreeActions();
   const [copyInProgress, setCopyInProgress] = useState<boolean>(false);
   const [moveInProgress, setMoveInProgress] = useState<boolean>(false);
+
+  const scrolledFileRef = useRef<string | undefined>(targetScrollPath);
   const fileManager = useFileManager();
   const isMultiSelectActivated = selectedPaths.length > 0;
   const isStorageLevel = fileManager.roots.map(r => r.path).includes(route);
   const { saveLatestFolder } = useStoreLatestFolder();
+  const fileTreeListRef = useRef<FileTreeListRef>(null);
+
+  const layoutItemsRef = useRef([] as LayoutItem[]);
+
+  const { handleLoadComplete: handleScrollToIndexLoadComplete, hasScrolledToTarget } = useScrollToIndexEffect({
+    scrollTo: targetScrollPath,
+    route: { ...routeMetadatas, route, source },
+    listRef: fileTreeListRef,
+    layoutItemsRef,
+  });
+
   const dataManager = useDataManager({
     route,
     mode: routeMetadatas.mode || 'tree',
     source,
+    searchQuery,
+    onComplete: handleScrollToIndexLoadComplete,
   });
+
   const dataProvider = useDataListProvider(dataManager);
-  const layoutItemsRef = useRef(dataManager.layoutItems);
   layoutItemsRef.current = dataManager.layoutItems;
+
   const { dirItems, layoutItems } = dataManager;
   const isOperational = ['copy', 'move'].includes(routeMetadatas.mode || '');
+  const showScrollOverlay = Boolean(targetScrollPath) && !hasScrolledToTarget;
 
   useEffect(() => {
     let title = '';
@@ -173,9 +196,11 @@ const FileScreen: React.FC<FileScreenProps> = stackRoute => {
     }
   }, [fileManager.reloadRequired]);
 
+  // Primary effect of loading data and prepare actions
   useEffect(() => {
+    const preferCache = !!scrolledFileRef.current; // if route requires scroll to specific file, prefer cache to avoid flickering
     setSelectedPaths([]);
-    dataManager.load();
+    dataManager.load(preferCache);
     dispatch(clearVideoPreviews());
     return () => {
       setSelectedPaths([]);
@@ -265,8 +290,8 @@ const FileScreen: React.FC<FileScreenProps> = stackRoute => {
         isGroupHeaderItem(item)
           ? item.dateTimeMs
           : item.isFile
-          ? item.mtimeMs
-          : undefined,
+            ? item.mtimeMs
+            : undefined,
       ),
     [layoutItems],
   );
@@ -275,8 +300,8 @@ const FileScreen: React.FC<FileScreenProps> = stackRoute => {
     () =>
       fileManager.layout === 'grid'
         ? {
-            marginTop: -5,
-          }
+          marginTop: -5,
+        }
         : undefined,
     [fileManager.layout],
   );
@@ -288,7 +313,7 @@ const FileScreen: React.FC<FileScreenProps> = stackRoute => {
   }, []);
 
   return (
-    <>
+    <View style={styles.root}>
       <View style={styles.container}>
         {source === 'search' ? (
           <View style={styles.searchContainer}>
@@ -342,7 +367,8 @@ const FileScreen: React.FC<FileScreenProps> = stackRoute => {
           </ScrollView>
         ) : (
           <FileTreeList
-            scrollKey={route ?? FileApi.ROOT_PATH}
+            ref={fileTreeListRef}
+            scrollKey={`${route}:${source}:${isIndex ? 'index' : 'search'}`}
             dataProvider={dataProvider}
             layoutProvider={layoutProvider}
             rowRenderer={rowRenderer}
@@ -435,14 +461,31 @@ const FileScreen: React.FC<FileScreenProps> = stackRoute => {
             navigation={navigator}
             selectedPaths={selectedPaths}
             setSelectedPaths={setSelectedPaths}
+            searchQuery={searchQuery}
+            source={source}
+            route={route}
           />
         ) : null}
       </View>
-    </>
+
+      {showScrollOverlay ? (
+        <LoadingOverlay />
+      ) : null}
+    </View>
   );
 };
 
+const FileScreen: React.FC<FileScreenProps> = props => (
+  <SearchQueryProvider>
+    <FileScreenContent {...props} />
+  </SearchQueryProvider>
+);
+
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    position: 'relative',
+  },
   container: {
     flexDirection: 'column',
     justifyContent: 'space-between',

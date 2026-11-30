@@ -29,6 +29,8 @@
     "createName": "Naam",
     "createDirConfirm": "Voer naam van nieuwe map in",
     "details": "Details",
+    "showWithContext": "Tonen in context",
+    "showWithContextTimedOut": "Het bestand is niet op tijd in de index gevonden. Het is mogelijk nog niet geïndexeerd.",
     "gigabytes": "Gb",
     "megabytes": "Mb",
     "kilobytes": "Kb",

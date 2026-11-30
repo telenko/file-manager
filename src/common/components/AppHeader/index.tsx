@@ -77,8 +77,8 @@ const styles = StyleSheet.create({
   leftContainer: {
     padding: 8,
     paddingLeft: 5,
-    marginRight: 10,
     marginTop: 3,
+    marginRight: 'auto',
   },
 });
 

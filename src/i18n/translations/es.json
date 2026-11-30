@@ -29,6 +29,8 @@
     "createName": "Nombre",
     "createDirConfirm": "Ingrese el nombre de la nueva carpeta",
     "details": "Detalles",
+    "showWithContext": "Mostrar con contexto",
+    "showWithContextTimedOut": "No se encontró el archivo en el índice a tiempo. Puede que aún no se haya indexado.",
     "gigabytes": "GB",
     "megabytes": "MB",
     "kilobytes": "KB",

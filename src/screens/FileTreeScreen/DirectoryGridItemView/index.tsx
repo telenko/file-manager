@@ -6,7 +6,6 @@ import {
   type DirItem as DirectoryItemType,
 } from '../../../services/FileApi';
 import { theme } from '../../../theme';
-// import { useTranslation } from 'react-i18next';
 import { useNavigation } from '../../../common/hooks/useNavigation';
 import {
   getRouteMetadatas,
@@ -22,6 +21,7 @@ import { useExceptionHandler } from '../../../common/components/ExceptionHandler
 import VideoThumbnail from '../../../common/components/VideoThumbnail';
 import { calcGridColumns, GRID_HEIGHT } from '../../../common/utils/layout';
 import { specialFolderIcon } from '../specialFoldersIcons';
+import { useSearchQueryRef } from '../SearchQueryContext';
 
 type DirItemProps = {
   item: DirectoryItemType;
@@ -35,15 +35,15 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
   const fileManager = useFileManager();
   const { selectPath, togglePath } = useFileTreeActions();
   const navigation = useNavigation();
-  // // const { t } = useTranslation();
+  const searchQueryRef = useSearchQueryRef();
   const exceptionHandler = useExceptionHandler();
   const { width } = useWindowDimensions();
   
   const GRID_WIDTH = width / calcGridColumns(width) - 5;
   const ICON_SIZE = GRID_WIDTH - 20;
   
-  const mode: FileScreenProps['route']['params']['mode'] =
-    getRouteMetadatas(navigation)?.mode;
+  const routeMetadatas = getRouteMetadatas(navigation);
+  const mode: FileScreenProps['route']['params']['mode'] = routeMetadatas?.mode;
 
   const operationsAllowed = mode !== 'copy' && mode !== 'move';
   const multiSelectActivated = useIsMultiSelectActivated();
@@ -119,7 +119,12 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
     if (item.isFile) {
       if (operationsAllowed) {
         if (FileApi.isFileViewable(item)) {
-          fileManager.openPreview(item, navigation, fileManager.sort);
+          fileManager.openPreview(
+            item,
+            navigation,
+            fileManager.sort,
+            searchQueryRef.current,
+          );
         } else {
           FileApi.openFile(item).catch(exceptionHandler.handleError);
         }
@@ -127,7 +132,15 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
     } else {
       fileManager.openDirectory(item, navigation);
     }
-  }, [multiSelectActivated, operationsAllowed, item, fileManager, navigation, exceptionHandler, togglePath]);
+  }, [
+    multiSelectActivated,
+    operationsAllowed,
+    item,
+    fileManager,
+    navigation,
+    exceptionHandler,
+    togglePath,
+  ]);
 
   const handleToggleSelection = useCallback(() => {
     togglePath(item.path);

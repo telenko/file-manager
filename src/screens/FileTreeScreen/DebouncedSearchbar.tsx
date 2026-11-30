@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Badge,
@@ -15,11 +15,11 @@ import { useTranslation } from 'react-i18next';
 import { AppDispatch, RootState } from '../../store';
 import {
   MediaType,
-  setSearchQuery,
   setSelectedMediaTypes,
 } from '../../store/fileTreeSlice';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { theme } from '../../theme';
+import { useSearchQuery } from './SearchQueryContext';
 
 interface DebouncedSearchbarProps {
   placeholder?: string;
@@ -64,22 +64,16 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
 }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
-  const globalSearchQuery = useSelector(
-    (state: RootState) => state.fileTree.searchQuery || '',
-  );
+  const { searchQuery, setSearchQuery } = useSearchQuery();
   const selectedMediaTypes = useSelector(
     (state: RootState) => state.fileTree.selectedMediaTypes || [],
   );
   const [mediaFilterOpened, setMediaFilterOpened] = useState(false);
   const [mediaTypesStorageReady, setMediaTypesStorageReady] = useState(false);
   const [draftMediaTypes, setDraftMediaTypes] = useState<MediaType[]>([]);
-  const searchQueryTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedMediaTypeCount = filterMediaTypes.filter(item =>
     selectedMediaTypes.includes(item.value),
   ).length;
-
-  // Локальний стейт для миттєвого відображення вводу без лагів
-  const [localQuery, setLocalQuery] = useState(globalSearchQuery);
 
   useEffect(() => {
     let isMounted = true;
@@ -132,33 +126,8 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
     });
   }, [mediaTypesStorageReady, selectedMediaTypes]);
 
-  useEffect(
-    () => () => {
-      if (searchQueryTimeout.current !== null) {
-        clearTimeout(searchQueryTimeout.current);
-      }
-    },
-    [],
-  );
-
-  const handleChangeText = (query: string) => {
-    setLocalQuery(query); // Миттєво оновлюємо UI
-    if (searchQueryTimeout.current !== null) {
-      clearTimeout(searchQueryTimeout.current);
-    }
-    searchQueryTimeout.current = setTimeout(() => {
-      dispatch(setSearchQuery(query));
-      searchQueryTimeout.current = null;
-    }, 100);
-  };
-
   const clearSearchQuery = () => {
-    if (searchQueryTimeout.current !== null) {
-      clearTimeout(searchQueryTimeout.current);
-      searchQueryTimeout.current = null;
-    }
-    setLocalQuery('');
-    dispatch(setSearchQuery(''));
+    setSearchQuery('');
   };
 
   const openMediaFilter = () => {
@@ -183,8 +152,8 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
     <>
       <Searchbar
         placeholder={placeholder}
-        value={localQuery}
-        onChangeText={handleChangeText}
+        value={searchQuery}
+        onChangeText={setSearchQuery}
         style={style}
         inputStyle={inputStyle}
         iconColor={iconColor}
@@ -192,7 +161,7 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
         mode="bar"
         right={() => (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {localQuery.length > 0 && (
+            {searchQuery.length > 0 && (
               <IconButton
                 icon="close"
                 size={20}

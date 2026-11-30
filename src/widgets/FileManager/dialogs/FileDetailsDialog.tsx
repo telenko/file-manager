@@ -70,7 +70,10 @@ const FileDetailsDialog: React.FC = () => {
 
   const details = [
     { label: t('fileName'), value: fileManager.fileDetails.name },
-    { label: t('filePath'), value: fileManager.fileDetails.path },
+    {
+      label: t('filePath'),
+      value: fileManager.fileDetails.path,
+    },
     {
       label: t('fileLastChange'),
       value: fileManager.fileDetails.mtimeMs !== undefined

@@ -29,6 +29,8 @@
     "createName": "Name",
     "createDirConfirm": "Enter name of new folder",
     "details": "Details",
+    "showWithContext": "Show with context",
+    "showWithContextTimedOut": "The file wasn't found in the index in time. It may not be indexed yet.",
     "gigabytes": "Gb",
     "megabytes": "Mb",
     "kilobytes": "Kb",

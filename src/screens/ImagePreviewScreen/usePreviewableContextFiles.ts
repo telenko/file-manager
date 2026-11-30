@@ -3,20 +3,17 @@ import { useSelector } from 'react-redux';
 import { FileApi, type DirItem } from '../../services/FileApi';
 import { RootState } from '../../store';
 import { resolveFilePaths } from '../../store/fileDataSlice';
+import { FileManagerPath } from '../../common/types/navigation';
 
 const EMPTY_PATHS: string[] = [];
 const EMPTY_FILE_RECORD: Record<string, DirItem> = {};
 
-export const usePreviewableContextFiles = (
-  route: string,
-  sort: 'asc' | 'desc',
+export const usePreviewableContextFiles = ({ sort, route, source: sourceOverride, searchQuery = '' }: FileManagerPath
 ) => {
-  const source = useSelector((state: RootState) => state.fileTree.source);
+  const reduxSource = useSelector((state: RootState) => state.fileTree.source);
+  const source = sourceOverride ?? reduxSource;
   const indexPaths = useSelector(
     (state: RootState) => state.fileData.indexFiles,
-  );
-  const isSearchQueried = useSelector(
-    (state: RootState) => !!state.fileTree.searchQuery,
   );
   const searchPaths = useSelector(
     (state: RootState) => state.fileData.searchFiles,
@@ -34,7 +31,7 @@ export const usePreviewableContextFiles = (
   // Обчислюємо відфільтровані та відсортовані файли залежно від контексту
   const imagesInFolderSorted = useMemo(() => {
     if (source === 'search') {
-      const rawPaths = isSearchQueried ? searchPaths : indexPaths;
+      const rawPaths = searchQuery.trim() ? searchPaths : indexPaths;
       const rawData = resolveFilePaths(rawPaths, fileRecord);
       return rawData
         .filter(item => FileApi.isFileViewable(item));
@@ -46,7 +43,7 @@ export const usePreviewableContextFiles = (
     );
   }, [
     source,
-    isSearchQueried,
+    searchQuery,
     searchPaths,
     indexPaths,
     storedPaths,

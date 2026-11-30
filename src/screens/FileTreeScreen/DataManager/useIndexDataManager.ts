@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { NativeModules } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { DirItem, IndexedFile } from '../../../services/FileApi';
@@ -9,6 +9,7 @@ import {
   appendIndexFiles,
   resolveFilePaths,
   setIndexFiles,
+  setIndexReady,
 } from '../../../store/fileDataSlice';
 import { usePagedLoader } from './usePagedLoader';
 import { wrapDirItemsWithDates } from './wrapDirItemsWithDates';
@@ -39,6 +40,7 @@ export const adaptIndexedItemIntoDirItem = (
 
 export const useIndexDataManager: DataManagerHookType = ({
   isActive = true,
+  onComplete,
 }): DataManagerType => {
   const { i18n } = useTranslation();
   const paths = useSelector((state: RootState) =>
@@ -48,7 +50,12 @@ export const useIndexDataManager: DataManagerHookType = ({
     (state: RootState) =>
       (isActive && state.fileData.fileRecord) || EMPTY_FILE_RECORD,
   );
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
   const selectedMediaTypes = useSelector((state: RootState) => state.fileTree.selectedMediaTypes || []);
+  const isIndexReady = useSelector((state: RootState) => state.fileData.indexReady || false);
   const items = useMemo(
     () => resolveFilePaths(paths, fileRecord),
     [paths, fileRecord],
@@ -79,6 +86,11 @@ export const useIndexDataManager: DataManagerHookType = ({
     );
   }, [selectedMediaTypes]);
 
+  const onCompleteWrapper = useCallback(() => {
+    onCompleteRef.current?.();
+    dispatch(setIndexReady(true));
+  }, []);
+
   // Викликаємо універсальний хук, передаючи адаптер як аргумент
   const { load, isLoading, error, loadingDone } = usePagedLoader<IndexedFile>(
     fetcher,
@@ -88,11 +100,20 @@ export const useIndexDataManager: DataManagerHookType = ({
     5000,
     100,
     isActive,
+    onCompleteWrapper,
   );
+
+  const loadWrapper = useCallback(async (preferCache?: boolean) => {
+    if (preferCache && isIndexReady) {
+      onCompleteWrapper();
+      return;
+    }
+    await load();
+  }, [load, isIndexReady, onCompleteWrapper]);
 
   return {
     isActive,
-    load,
+    load: loadWrapper,
     dirItems: items,
     layoutItems,
     isLoading,

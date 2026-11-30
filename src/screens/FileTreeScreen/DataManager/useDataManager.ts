@@ -3,16 +3,15 @@ import type { FileTreeState } from '../../../store/fileTreeSlice';
 import { DataManagerHookType, DataManagerType } from './DataManagerType';
 import { useFileTreeDataManager } from './useFileTreeDataManager';
 import { useIndexDataManager } from './useIndexDataManager';
-import { RootState } from '../../../store';
 import { useSearchDataManager } from './useSearchDataManager';
 import { dataProviderBuilder } from './dataProviderBuilder';
 import { DataProvider } from 'recyclerlistview';
 import { useEffect, useState } from 'react';
 
-export const useDataManager: DataManagerHookType = (route): DataManagerType => {
-  const isSearchActivated = useSelector(
-    (state: RootState) => !!state.fileTree.searchQuery?.trim(),
-  );
+export const useDataManager: DataManagerHookType = (
+  route,
+): DataManagerType => {
+  const isSearchActivated = !!route.searchQuery?.trim();
   const reduxSource = useSelector(
     (state: { fileTree: FileTreeState }) => state.fileTree.source,
   );

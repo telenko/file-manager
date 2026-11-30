@@ -9,6 +9,7 @@ export const usePagedLoader = <TRawData>(
   backgroundPageSize = 5000,
   backgroundDelayMs = 100,
   isActive = true,
+  onComplete?: () => void,
 ) => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
@@ -18,7 +19,10 @@ export const usePagedLoader = <TRawData>(
   const isActiveRef = useRef(isActive);
   const generationRef = useRef(0);
   const fetchFunctionRef = useRef(fetchFunction);
+  const onCompleteRef = useRef(onComplete);
+
   isActiveRef.current = isActive;
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     if (fetchFunctionRef.current === fetchFunction) {
@@ -46,6 +50,12 @@ export const usePagedLoader = <TRawData>(
     isFetchingRef.current = true;
     const generation = generationRef.current;
 
+    const notifyComplete = () => {
+      if (isActiveRef.current && generation === generationRef.current) {
+        onCompleteRef.current?.();
+      }
+    };
+
     setIsLoading(true);
     setError(null);
     setLoadingDone(false);
@@ -61,16 +71,29 @@ export const usePagedLoader = <TRawData>(
 
       const initialAdapted = initialRawFiles.map(adapter);
 
+      // 1st call: initial page only
       onDataUpdate(initialAdapted, false);
       setIsLoading(false);
       setLoadingDone(true);
 
       if (initialAdapted.length < initialLoadSize) {
         isFetchingRef.current = false;
+        notifyComplete();
         return;
       }
 
       let currentOffset = initialAdapted.length;
+      const accumulatedBackgroundItems: DirItem[] = [];
+
+      const flushBackgroundItems = () => {
+        if (
+          accumulatedBackgroundItems.length > 0 &&
+          isActiveRef.current &&
+          generation === generationRef.current
+        ) {
+          onDataUpdate(accumulatedBackgroundItems, true);
+        }
+      };
 
       const fetchRemainingInLoop = async () => {
         try {
@@ -111,22 +134,28 @@ export const usePagedLoader = <TRawData>(
               hasMore = false;
             } else {
               currentOffset += batchAdapted.length;
-              onDataUpdate(batchAdapted, true);
+              accumulatedBackgroundItems.push(...batchAdapted);
 
               if (batchAdapted.length < backgroundPageSize) {
                 hasMore = false;
               }
             }
           }
+
+          // 2nd call (optional): single combined update for all subsequent pages
+          flushBackgroundItems();
+          notifyComplete();
         } catch (bgErr) {
           if (
             isActiveRef.current &&
             generation === generationRef.current
           ) {
+            flushBackgroundItems();
             console.error(
               '[PagedLoader] Помилка у фоновому циклі завантаження:',
               bgErr,
             );
+            notifyComplete();
           }
         } finally {
           if (generation === generationRef.current) {

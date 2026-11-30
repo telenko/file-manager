@@ -29,6 +29,8 @@
     "createName": "Nome",
     "createDirConfirm": "Digite o nome da nova pasta",
     "details": "Detalhes",
+    "showWithContext": "Mostrar no contexto",
+    "showWithContextTimedOut": "O arquivo não foi encontrado no índice a tempo. Talvez ainda não tenha sido indexado.",
     "gigabytes": "GB",
     "megabytes": "MB",
     "kilobytes": "KB",

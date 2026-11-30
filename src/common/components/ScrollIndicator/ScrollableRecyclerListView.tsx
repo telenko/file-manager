@@ -22,6 +22,7 @@ const AnimatedRecyclerListView =
 export type ScrollableRecyclerListViewRef = {
   forceRerender: () => void;
   scrollToOffset: RecyclerListView<any, any>['scrollToOffset'];
+  scrollToIndex: RecyclerListView<any, any>['scrollToIndex'];
 };
 
 export const ScrollableRecyclerListView = forwardRef<
@@ -61,6 +62,7 @@ export const ScrollableRecyclerListView = forwardRef<
       () => ({
         forceRerender: () => ref.current?.forceRerender(),
         scrollToOffset: (...args) => ref.current?.scrollToOffset(...args),
+        scrollToIndex: (...args) => ref.current?.scrollToIndex(...args),
       }),
       [],
     );

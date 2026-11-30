@@ -88,14 +88,18 @@ export default function FileManager() {
     );
   }
 
+  const dialogs = <>
+    <RenameContentDialog />
+    <CreateDirectoryDialog />
+    <FileDetailsDialog />
+    <SettingsDialog />
+    <LongOperationDialog />
+  </>
+
   return (
     <>
-      <RenameContentDialog />
-      <CreateDirectoryDialog />
-      <FileDetailsDialog />
-      <SettingsDialog />
       <NavigationContainer initialState={state}>
-        <LongOperationDialog />
+        {dialogs}
         <Stack.Navigator
           screenOptions={{
             header: props => <AppHeader {...props} />,
@@ -115,10 +119,10 @@ export default function FileManager() {
             }}
             // @ts-ignore
             component={FileTreeScreen}
-            // initialParams={{
-            //   // @ts-ignore
-            //   route: FileApi.ROOT_PATH,
-            // }}
+          // initialParams={{
+          //   // @ts-ignore
+          //   route: FileApi.ROOT_PATH,
+          // }}
           />
           <Stack.Screen
             name="ImageViewer"

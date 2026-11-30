@@ -29,6 +29,8 @@
     "createName": "Nom",
     "createDirConfirm": "Entrez le nom du nouveau dossier",
     "details": "Détails",
+    "showWithContext": "Afficher avec le contexte",
+    "showWithContextTimedOut": "Le fichier n'a pas été trouvé dans l'index à temps. Il n'est peut-être pas encore indexé.",
     "gigabytes": "Go",
     "megabytes": "Mo",
     "kilobytes": "Ko",

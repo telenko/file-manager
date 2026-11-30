@@ -22,6 +22,9 @@ import {
 } from '../FileTreeContext';
 import { useExceptionHandler } from '../../../common/components/ExceptionHandler';
 import VideoThumbnail from '../../../common/components/VideoThumbnail';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../store';
+import { useSearchQueryRef } from '../SearchQueryContext';
 
 type DirItemProps = {
   item: DirectoryItemType;
@@ -35,12 +38,16 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
   const fileManager = useFileManager();
   const { selectPath, togglePath } = useFileTreeActions();
   const navigation = useNavigation();
+  const searchQueryRef = useSearchQueryRef();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const exceptionHandler = useExceptionHandler();
 
+  const routeMetadatas = getRouteMetadatas(navigation);
   const mode: FileScreenProps['route']['params']['mode'] =
-    getRouteMetadatas(navigation)?.mode;
+    routeMetadatas?.mode;
+  const reduxSource = useSelector((state: RootState) => state.fileTree.source);
+  const source = routeMetadatas?.source ?? reduxSource;
 
   const operationsAllowed = mode !== 'copy' && mode !== 'move';
 
@@ -123,6 +130,15 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
             fileManager.showFileDetails(item);
           },
         },
+        {
+          title: t('showWithContext'),
+          key: 'showWithContext',
+          icon: 'file-multiple-outline',
+          enabled: source === 'search' && !!item.isFile,
+          onPress: () => {
+            fileManager.showInIndex(item.path, navigation);
+          },
+        },
       ]
         .filter(menuItem => menuItem.enabled)
         .map(menuItem => ({
@@ -133,7 +149,15 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
             menuItem.onPress();
           },
         })),
-    [item],
+    [
+      item,
+      t,
+      fileManager,
+      navigation,
+      selectPath,
+      exceptionHandler,
+      source,
+    ],
   );
 
   const multiSelectActivated = useIsMultiSelectActivated();
@@ -287,7 +311,12 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
         if (item.isFile) {
           if (operationsAllowed) {
             if (FileApi.isFileViewable(item)) {
-              fileManager.openPreview(item, navigation, fileManager.sort);
+              fileManager.openPreview(
+                item,
+                navigation,
+                fileManager.sort,
+                searchQueryRef.current,
+              );
             } else {
               FileApi.openFile(item).catch(exceptionHandler.handleError);
             }
