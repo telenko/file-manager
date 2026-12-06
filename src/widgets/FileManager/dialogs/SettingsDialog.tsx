@@ -16,6 +16,7 @@ import { theme } from '../../../theme';
 import Popover from 'react-native-popover-view';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../store';
+import AiAssistantTools from './AiAssistantTools';
 
 const SettingsDialog: React.FC = () => {
   const fileManager = useFileManager();
@@ -73,6 +74,8 @@ const SettingsDialog: React.FC = () => {
               })}
             </Text>
           </View>
+
+          <AiAssistantTools />
 
           <View
             style={{

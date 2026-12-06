@@ -3,6 +3,7 @@ package com.telenko.filemanager.search
 import android.util.Log
 import android.content.Context
 import com.facebook.react.bridge.*
+import com.telenko.filemanager.indexer.FileIndexerFacade
 import com.telenko.filemanager.infiniteapi.MediaType
 import com.telenko.filemanager.search.common.SearchFilter
 import kotlinx.coroutines.*
@@ -31,11 +32,21 @@ class SearchFilesModule(private val reactContext: ReactApplicationContext) : Rea
 
     // 1. ІНІЦІАЛІЗАЦІЯ МОДЕЛЕЙ
     @ReactMethod
-    fun initModel(promise: Promise) {
+    fun initModel(modelDirectory: String, promise: Promise) {
         moduleScope.launch {
             try {
-                SearchIndexRuntimeProvider.getOrInitialize(reactContext)
-                SearchIndexWorkScheduler.enqueue(reactContext)
+                val newlyConfigured = SearchIndexRuntimeProvider.initializeModels(
+                    reactContext,
+                    modelDirectory
+                )
+                if (newlyConfigured) {
+                    FileIndexerFacade.getInstance(reactContext)
+                        .resetSearchIndexTimestamps()
+                    SearchIndexWorkScheduler.enqueue(
+                        reactContext,
+                        replaceExisting = true
+                    )
+                }
                 promise.resolve(true)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to initialize models", e)
@@ -60,7 +71,8 @@ class SearchFilesModule(private val reactContext: ReactApplicationContext) : Rea
                 val mediaTypes = parseMediaTypes(searchFilterMap)
                 val searchFilter = SearchFilter(mediaTypes)
 
-                val queryEmbedding = runtime.textEmbeddingIndexer.getTextEmbedding(queryText)
+                val queryEmbedding =
+                    runtime.textEmbeddingIndexer?.getTextEmbedding(queryText)
 
                 val results = runtime.searchIndexManager.searchTopK(
                     queryVector = queryEmbedding,

@@ -12,7 +12,7 @@ private const val TAG = "SearchIndexManager"
 class SearchIndexManager(private val context: Context) {
 
     fun searchTopK(
-        queryVector: FloatArray,
+        queryVector: FloatArray?,
         queryText: String,
         filter: SearchFilter,
         offset: Int = 0,
@@ -27,10 +27,18 @@ class SearchIndexManager(private val context: Context) {
         val visualFacade = VisualSearchFacade(context = context, targetFolder = targetFolder)
         val snapshotFacade = SnapshotSearchFacade(context = context, targetFolder = targetFolder)
 
-        val facadeResults = listOf(
-            visualFacade.search(queryVector, filter).let { visualFacade.searchFactor to it },
-            snapshotFacade.search(queryText, filter).let { snapshotFacade.searchFactor to it }
-        )
+        val facadeResults = buildList {
+            if (queryVector != null) {
+                add(
+                    visualFacade.search(queryVector, filter)
+                        .let { visualFacade.searchFactor to it }
+                )
+            }
+            add(
+                snapshotFacade.search(queryText, filter)
+                    .let { snapshotFacade.searchFactor to it }
+            )
+        }
 
         val combinedResults = combineResults(facadeResults)
         return paginate(combinedResults, offset, size)

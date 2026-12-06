@@ -7,12 +7,10 @@ import com.telenko.filemanager.indexer.IndexRemovalEvent
 import com.telenko.filemanager.indexer.IndexRemovalEventBridge
 import com.telenko.filemanager.search.common.ExtractionResult
 import com.telenko.filemanager.search.common.SearchIndexer
-import com.telenko.filemanager.search.common.AndroidTokenizer
 import com.telenko.filemanager.search.snapshot.FileTextSnapshotEntity
 import com.telenko.filemanager.search.snapshot.FileTextSnapshotEntity_
 import com.telenko.filemanager.search.snapshot.PdfEmbeddingIndexer
 import com.telenko.filemanager.search.snapshot.FilenameSnapshotIndexer
-import com.telenko.filemanager.search.snapshot.TextEmbeddingIndexer
 import com.telenko.filemanager.search.embeddings.FileEmbeddingEntity
 import com.telenko.filemanager.search.embeddings.FileEmbeddingEntity_
 import com.telenko.filemanager.search.embeddings.ImageEmbeddingIndexer
@@ -35,28 +33,26 @@ private const val TAG = "FileSearchIndexer"
 
 class FileSearchIndexer(
     context: Context,
-    ortEnv: OrtEnvironment,
+    ortEnv: OrtEnvironment?,
     visualSession: OrtSession?,
-    textSession: OrtSession?,
-    textTokenizer: AndroidTokenizer,
 ) {
     // 1. Ініціалізуємо менеджер збереження та пошуку у БД (ObjectBox)
     private val box: Box<FileEmbeddingEntity> = ObjectBoxStore.get(context).boxFor(FileEmbeddingEntity::class.java)
     private val snapshotBox: Box<FileTextSnapshotEntity> = ObjectBoxStore.get(context).boxFor(FileTextSnapshotEntity::class.java)
 
     // 2. Ініціалізуємо всі спеціалізовані індексатори
-    val imageIndexer = ImageEmbeddingIndexer(ortEnv, visualSession)
-    val videoIndexer = VideoEmbeddingIndexer(imageIndexer, visualSession)
-    var textEmbeddingIndexer = TextEmbeddingIndexer(ortEnv, textSession, textTokenizer)
     val pdfIndexer = PdfEmbeddingIndexer()
     val filenameSnapshotIndexer = FilenameSnapshotIndexer()
 
-    private val indexers: List<SearchIndexer> = listOf(
-        imageIndexer,
-        videoIndexer,
-        pdfIndexer,
-        filenameSnapshotIndexer
-    )
+    private val indexers: List<SearchIndexer> = buildList {
+        if (ortEnv != null && visualSession != null) {
+            val imageIndexer = ImageEmbeddingIndexer(ortEnv, visualSession)
+            add(imageIndexer)
+            add(VideoEmbeddingIndexer(imageIndexer, visualSession))
+        }
+        add(pdfIndexer)
+        add(filenameSnapshotIndexer)
+    }
 
     private val removalEventsJob = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
         IndexRemovalEventBridge.events.collect { event ->

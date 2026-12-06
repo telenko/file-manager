@@ -14,8 +14,7 @@ class FilenameSnapshotIndexer : SearchIndexer {
 
     override fun supports(filePath: String): Boolean {
         val file = File(filePath)
-        val resolvedType = MediaTypeResolver.resolve(file)
-        return resolvedType != MediaType.IMAGE && resolvedType != MediaType.VIDEO
+        return file.isFile
     }
 
     override suspend fun indexFile(filePath: String): ExtractionResult =

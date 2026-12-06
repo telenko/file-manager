@@ -11,6 +11,7 @@
     "start:no-cache": "react-native start --reset-cache",
     "test": "jest",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "terraform:apply": "cd api && set -a && . ../.env && set +a && : \"${APP_SHARED_SECRET:?Set APP_SHARED_SECRET in the root .env file}\" && TF_VAR_app_shared_secret=\"$APP_SHARED_SECRET\" terraform apply -var=\"existing_bucket_name=file-manager-onnx-models-telenko\" -var=\"aws_region=eu-central-1\"",
     "version": "react-native-version --never-amend"
   },
   "dependencies": {
@@ -66,6 +67,7 @@
     "eslint": "^8.19.0",
     "jest": "^29.6.3",
     "prettier": "2.8.8",
+    "react-native-dotenv": "^5.0.0",
     "react-native-version": "^4.0.0",
     "react-test-renderer": "19.1.0",
     "typescript": "5.0.4"

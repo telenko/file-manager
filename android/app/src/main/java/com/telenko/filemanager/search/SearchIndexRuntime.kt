@@ -4,23 +4,25 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
-import android.util.Log
 import com.telenko.filemanager.search.common.AndroidTokenizer
 import com.telenko.filemanager.search.snapshot.TextEmbeddingIndexer
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import java.io.File
 import java.nio.FloatBuffer
 
 internal data class SearchIndexRuntime(
     val fileSearchIndexer: FileSearchIndexer,
-    val textEmbeddingIndexer: TextEmbeddingIndexer,
+    val textEmbeddingIndexer: TextEmbeddingIndexer?,
     val searchIndexManager: SearchIndexManager
 )
 
 internal object SearchIndexRuntimeProvider {
-    private const val TAG = "SearchIndexRuntime"
-    private const val MODEL_PATH = "/storage/emulated/0/Download/model_embeddings/model_vision.onnx"
-    private const val TEXT_MODEL_PATH = "/storage/emulated/0/Download/model_embeddings/model_text.onnx"
-    private const val TOKENIZER_ASSET = "tokenizer_text.json"
+    private const val PREFERENCES_NAME = "ai_assistant_models"
+    private const val MODEL_DIRECTORY_KEY = "model_directory"
+    private const val MODELS_CONFIGURED_KEY = "models_configured"
+    private const val TEXT_MODEL_FILE = "model_text.onnx"
+    private const val VISION_MODEL_FILE = "model_vision.onnx"
+    private const val TOKENIZER_FILE = "text_tokenizer.json"
 
     @Volatile
     private var runtime: SearchIndexRuntime? = null
@@ -30,7 +32,57 @@ internal object SearchIndexRuntimeProvider {
         runtime?.let { return it }
 
         val appContext = context.applicationContext
+        val preferences = appContext.getSharedPreferences(
+            PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        val storedDirectory = preferences.getString(MODEL_DIRECTORY_KEY, null)
+        val configuredDirectory = storedDirectory?.takeIf(::hasModelFiles)
+        return createRuntime(appContext, configuredDirectory).also {
+            runtime = it
+        }
+    }
+
+    @Synchronized
+    fun initializeModels(context: Context, modelDirectory: String): Boolean {
+        val appContext = context.applicationContext
+        val normalizedDirectory = File(modelDirectory).absolutePath
+        require(hasModelFiles(normalizedDirectory)) {
+            "All three model files must exist and be non-empty before initialization."
+        }
+
+        val preferences = appContext.getSharedPreferences(
+            PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        val wasPreviouslyConfigured =
+            preferences.getBoolean(MODELS_CONFIGURED_KEY, false)
+        if (runtime?.textEmbeddingIndexer != null) {
+            return false
+        }
+
+        val nextRuntime = createRuntime(appContext, normalizedDirectory)
+        preferences.edit()
+            .putString(MODEL_DIRECTORY_KEY, normalizedDirectory)
+            .putBoolean(MODELS_CONFIGURED_KEY, true)
+            .apply()
+        runtime = nextRuntime
+        return !wasPreviouslyConfigured
+    }
+
+    private fun createRuntime(
+        appContext: Context,
+        modelDirectory: String?
+    ): SearchIndexRuntime {
         PDFBoxResourceLoader.init(appContext)
+        if (modelDirectory == null) {
+            return SearchIndexRuntime(
+                fileSearchIndexer = FileSearchIndexer(appContext, null, null),
+                textEmbeddingIndexer = null,
+                searchIndexManager = SearchIndexManager(appContext)
+            )
+        }
+
         val ortEnv = OrtEnvironment.getEnvironment()
         val options = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(1)
@@ -38,9 +90,15 @@ internal object SearchIndexRuntimeProvider {
             setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL)
         }
 
-        val visualSession = ortEnv.createSession(MODEL_PATH, options)
+        val visualSession = ortEnv.createSession(
+            File(modelDirectory, VISION_MODEL_FILE).absolutePath,
+            options
+        )
         val textSession = try {
-            ortEnv.createSession(TEXT_MODEL_PATH, options)
+            ortEnv.createSession(
+                File(modelDirectory, TEXT_MODEL_FILE).absolutePath,
+                options
+            )
         } catch (error: Exception) {
             visualSession.close()
             throw error
@@ -59,27 +117,29 @@ internal object SearchIndexRuntimeProvider {
                 dummyTensor.close()
             }
 
-            val tokenizer = AndroidTokenizer(appContext, TOKENIZER_ASSET)
+            val tokenizer = AndroidTokenizer(
+                File(modelDirectory, TOKENIZER_FILE).absolutePath
+            )
             val fileSearchIndexer = FileSearchIndexer(
                 context = appContext,
                 ortEnv = ortEnv,
-                visualSession = visualSession,
-                textSession = textSession,
-                textTokenizer = tokenizer
+                visualSession = visualSession
             )
-            val nextRuntime = SearchIndexRuntime(
+            return SearchIndexRuntime(
                 fileSearchIndexer = fileSearchIndexer,
                 textEmbeddingIndexer = TextEmbeddingIndexer(ortEnv, textSession, tokenizer),
                 searchIndexManager = SearchIndexManager(appContext)
             )
-
-            runtime = nextRuntime
-            Log.i(TAG, "Search models initialized")
-            return nextRuntime
         } catch (error: Exception) {
             textSession.close()
             visualSession.close()
             throw error
         }
     }
+
+    private fun hasModelFiles(directory: String): Boolean =
+        listOf(TEXT_MODEL_FILE, VISION_MODEL_FILE, TOKENIZER_FILE).all { fileName ->
+            val file = File(directory, fileName)
+            file.isFile && file.length() > 0
+        }
 }

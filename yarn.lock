@@ -5081,6 +5081,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"dotenv@npm:^18.0.1":
+  version: 18.0.10
+  resolution: "dotenv@npm:18.0.10"
+  bin:
+    dotenv: dist/cli.cjs
+  checksum: 24227eecb13e5109cf511ce7ca8aa523b1c9740cbad4de95c7d4a02bdd0840dfd9d0158e4cc8dc80e237718fa23163f536bfb542247f121dd5f7b3a88f09979b
+  languageName: node
+  linkType: hard
+
 "dottie@npm:^2.0.0":
   version: 2.0.6
   resolution: "dottie@npm:2.0.6"
@@ -5817,6 +5826,7 @@ __metadata:
     react: 19.1.0
     react-i18next: ^14.1.1
     react-native: 0.80.1
+    react-native-dotenv: ^5.0.0
     react-native-fast-scroll: ^0.3.2
     react-native-fs: 2.20.0
     react-native-gesture-handler: 2.27.1
@@ -9030,6 +9040,15 @@ __metadata:
   version: 19.1.0
   resolution: "react-is@npm:19.1.0"
   checksum: 3eb4eac7f09bf178bdc6fa98d384f5f243b85de7c99679a88b0154ead4d818ad94386ccb00ea31ec52409ffd13299057f5ec6ca2eaec06f9f7eddc1ad4832332
+  languageName: node
+  linkType: hard
+
+"react-native-dotenv@npm:^5.0.0":
+  version: 5.0.0
+  resolution: "react-native-dotenv@npm:5.0.0"
+  dependencies:
+    dotenv: ^18.0.1
+  checksum: eaf6e723994ad7f37d39f2aa9ce71949ca0e3b822a3c69cce5805792f77a3e0b7d1e89449b45fd914b4e92f4b313a0752dd00bb9afa0fe169e9c2a79e057fe49
   languageName: node
   linkType: hard
 

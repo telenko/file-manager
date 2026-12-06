@@ -1,11 +1,13 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import appReducer from './appSlice';
+import aiAssistantReducer from './aiAssistantSlice';
 import fileManagerReducer from './fileManagerSlice';
 import fileTreeReducer from './fileTreeSlice';
 import fileDataReducer from './fileDataSlice';
 
 export const rootReducer = combineReducers({
   app: appReducer,
+  aiAssistant: aiAssistantReducer,
   fileManager: fileManagerReducer,
   fileTree: fileTreeReducer,
   fileData: fileDataReducer,

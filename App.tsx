@@ -21,10 +21,8 @@ import { Provider, useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState, store } from './src/store';
 import { setPermissionGranted } from './src/store/appSlice';
 
-import { NativeModules } from 'react-native';
+import { loadAiAssistantState } from './src/store/aiAssistantSlice';
 import { startSearchIndexProgressSync } from './src/store/searchIndexProgress';
-
-const { SearchFilesModule } = NativeModules;
 
 const MAX_SNACK = 2;
 
@@ -79,15 +77,6 @@ const App = () => {
   const askPermission = () =>
     FileApi.askForStoragePermission()
       .then(() => dispatch(setPermissionGranted(true)))
-      .then(() => {
-        SearchFilesModule.initModel()
-          .then(() => {
-            console.log('Model initialized successfully');
-          })
-          .catch((error: any) => {
-            console.error('Error initializing model:', error);
-          });
-      })
       .catch(e => {
         // do nothing here...
       });
@@ -98,6 +87,14 @@ const App = () => {
   useEffect(() => {
     askPermission();
   }, []);
+
+  useEffect(() => {
+    if (!permissionGranted) {
+      return;
+    }
+
+    void dispatch(loadAiAssistantState());
+  }, [dispatch, permissionGranted]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

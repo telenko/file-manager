@@ -37,8 +37,7 @@ const MultiSelectActions: React.FC<{
       {
         title: t('showWithContext'),
         key: 'showWithContext',
-        // @TODO AI change icon to something more appropriate
-        icon: 'file-multiple-outline',
+        icon: 'page-next-outline',
         enabled: source === 'search' && searchQuery?.trim() && !!item.isFile,
         onPress: () => {
           fileManager.showInIndex(item.path, navigation);

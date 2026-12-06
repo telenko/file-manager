@@ -1,10 +1,9 @@
 package com.telenko.filemanager.search.common
 
-import android.content.Context
 import org.json.JSONObject
 import java.io.File
 
-class AndroidTokenizer(context: Context, assetFileName: String = "tokenizer_text.json") {
+class AndroidTokenizer(tokenizerPath: String) {
     
     private val vocab = mutableMapOf<String, Long>()
     private val unkTokenId: Long
@@ -13,13 +12,10 @@ class AndroidTokenizer(context: Context, assetFileName: String = "tokenizer_text
     private val padTokenId: Long
 
     init {
-        val file = File(context.cacheDir, assetFileName)
-        if (!file.exists()) {
-            context.assets.open(assetFileName).use { inputStream ->
-                file.outputStream().use { outputStream -> inputStream.copyTo(outputStream) }
-            }
+        val file = File(tokenizerPath)
+        require(file.isFile && file.length() > 0) {
+            "Tokenizer file is missing or empty: $tokenizerPath"
         }
-        
         val jsonString = file.readText()
         val jsonObject = JSONObject(jsonString)
         

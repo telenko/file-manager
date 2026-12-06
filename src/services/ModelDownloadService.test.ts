@@ -1,0 +1,49 @@
+import * as RNFS from 'react-native-fs';
+import { downloadModelFiles } from './ModelDownloadService';
+
+jest.mock('react-native-fs', () => ({
+  CachesDirectoryPath: '/app/cache',
+  exists: jest.fn(),
+  stat: jest.fn(),
+  mkdir: jest.fn(),
+  unlink: jest.fn(),
+  downloadFile: jest.fn(),
+  moveFile: jest.fn(),
+}));
+
+describe('downloadModelFiles', () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    global.fetch = jest.fn();
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('does not request model links when all three files already exist', async () => {
+    const statResult: Awaited<ReturnType<typeof RNFS.stat>> = {
+      name: 'model',
+      path: '/app/cache/file-manager-models/model',
+      size: 1,
+      mode: 0,
+      ctime: 0,
+      mtime: 0,
+      originalFilepath: '/app/cache/file-manager-models/model',
+      isFile: () => true,
+      isDirectory: () => false,
+    };
+    jest.mocked(RNFS.exists).mockResolvedValue(true);
+    jest.mocked(RNFS.stat).mockResolvedValue(statResult);
+    const onProgress = jest.fn();
+
+    await expect(downloadModelFiles(onProgress)).resolves.toBe(
+      '/app/cache/file-manager-models',
+    );
+
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(onProgress).toHaveBeenCalledWith(100);
+  });
+});

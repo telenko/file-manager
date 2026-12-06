@@ -133,7 +133,7 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
         {
           title: t('showWithContext'),
           key: 'showWithContext',
-          icon: 'file-multiple-outline',
+          icon: 'page-next-outline',
           enabled: source === 'search' && !!item.isFile,
           onPress: () => {
             fileManager.showInIndex(item.path, navigation);

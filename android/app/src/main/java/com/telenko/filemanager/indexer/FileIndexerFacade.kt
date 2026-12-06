@@ -82,6 +82,23 @@ class FileIndexerFacade private constructor(
         it.searchTimeStamp?.let { timestamp -> timestamp >= it.lastModified } == true
     }
 
+    fun resetSearchIndexTimestamps() {
+        val query = fileIndexBox.query().build()
+        try {
+            val totalCount = query.count()
+            var offset = 0L
+            while (offset < totalCount) {
+                val rows = query.find(offset, SEARCH_INDEX_PAGE_SIZE.toLong())
+                if (rows.isEmpty()) break
+                rows.forEach { it.searchTimeStamp = null }
+                fileIndexBox.put(rows)
+                offset += rows.size
+            }
+        } finally {
+            query.close()
+        }
+    }
+
     fun getSearchIndexPage(offset: Long): List<FileIndexEntity> {
         val query = fileIndexBox.query().build()
         return try {
