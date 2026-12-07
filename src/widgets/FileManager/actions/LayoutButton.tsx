@@ -1,10 +1,11 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { ToggleButton } from 'react-native-paper';
 import { useFileManager } from '../FileManagerContext';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 
 const LayoutButton = () => {
+  const theme = useTheme();
   const fileManager = useFileManager();
 
   return (
@@ -12,7 +13,7 @@ const LayoutButton = () => {
       style={{
         backgroundColor: theme.toggleBgColor,
         flexDirection: 'row',
-        borderRadius: theme.radiusMedium,
+        borderRadius: theme.radii.small,
       }}>
       <ToggleButton.Group
         onValueChange={v => {
@@ -23,13 +24,13 @@ const LayoutButton = () => {
         value={fileManager.layout}>
         <ToggleButton
           size={theme.toggleBtnWidth}
-          style={styles.btn}
+          style={{ height: theme.toggleBtnHeight }}
           icon="view-list"
           value="list"
         />
         <ToggleButton
           size={theme.toggleBtnWidth}
-          style={styles.btn}
+          style={{ height: theme.toggleBtnHeight }}
           icon="view-grid"
           value="grid"
         />
@@ -37,11 +38,5 @@ const LayoutButton = () => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  btn: {
-    height: theme.toggleBtnHeight,
-  },
-});
 
 export default LayoutButton;

@@ -79,7 +79,6 @@
     "aiAssistantDownloadProgress": "Yapay zekâ araçları indiriliyor: {{percentage}}%",
     "aiAssistantError": "Yapay zekâ asistanı araçları hazırlanamadı.",
     "searchIndexingProgress": "Arama dizini oluşturuluyor: {{percentage}}%",
-    "searchIndexChargingInfo": "Şarjdayken daha iyi! Daha iyi ve hızlı yapay zekâ araması için kurulum sırasında telefonu şarja takmanızı öneririz.",
     "storeLatestFolder": "Son klasörü hatırla",
     "storeLatestFolderInfo": "İsterseniz, en son açtığınız klasörü hatırlayabiliriz. Uygulamayı bir sonraki kullanışınızda, o klasör otomatik olarak açılacaktır.",
     "mediaTypeImages": "Resimler",

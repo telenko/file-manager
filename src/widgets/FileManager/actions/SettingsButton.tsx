@@ -1,9 +1,10 @@
 import React from 'react';
 import { useFileManager } from '../FileManagerContext';
 import { IconButton } from 'react-native-paper';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 
 const SettingsButton: React.FC = () => {
+  const theme = useTheme();
   const fileManager = useFileManager();
 
   return (

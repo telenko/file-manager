@@ -3,6 +3,7 @@ import { DirItem } from '../../../services/FileApi';
 import { StyleSheet, View } from 'react-native';
 import { ImageZoom } from './ImageZoom';
 import GifViewer from './GifViewer';
+import { useTheme } from '../../../theme';
 export { ImageZoom } from './ImageZoom';
 export { ZOOM_TYPE } from './ImageZoomTypes';
 export type { ImageZoomProps, ZoomType } from './ImageZoomTypes';
@@ -11,12 +12,13 @@ const ImageViewer: React.FC<{
   file: Partial<DirItem>;
   onZoomChange?: (scale: number) => void;
 }> = ({ file, onZoomChange }) => {
+  const theme = useTheme();
   if (file.path?.toLowerCase().endsWith('.gif')) {
     return <GifViewer file={file} />;
   }
 
   return (
-    <View style={{ width: '100%', height: '100%', flexDirection: 'column' }}>
+    <View style={{ width: '100%', height: '100%', flexDirection: 'column', backgroundColor: theme.backgroundColor }}>
       <ImageZoom
         uri={`file://${file.path}`}
         minScale={0.5}
@@ -34,10 +36,6 @@ const ImageViewer: React.FC<{
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
   image: {
     flex: 1,
   },

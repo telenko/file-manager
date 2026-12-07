@@ -5,7 +5,7 @@ import { DirItem } from '../../../services/FileApi';
 import { NavigationProp } from '@react-navigation/native';
 import { FileManagerNavigation } from '../../../common/types/navigation';
 import { useFileManager } from '../../../widgets/FileManager';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 
 const SelectorAction: React.FC<{
   dirItems: DirItem[];
@@ -13,6 +13,7 @@ const SelectorAction: React.FC<{
   selectedPaths: string[];
   setSelectedPaths: (v: string[]) => void;
 }> = ({ dirItems, selectedPaths, setSelectedPaths }) => {
+  const theme = useTheme();
   const allSelected = selectedPaths.length === dirItems.length;
   const fileManager = useFileManager();
 

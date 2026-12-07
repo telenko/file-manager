@@ -7,7 +7,7 @@ import {
   type DirItem as DirectoryItemType,
 } from '../../../services/FileApi';
 import { Icon } from 'react-native-paper';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '../../../common/hooks/useNavigation';
 import {
@@ -31,10 +31,11 @@ type DirItemProps = {
 };
 
 const ICON_SIZE = 45;
-const ICON_RADIUS = 4;
 const MENU_ICON_SIZE = 30;
 
 const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
+  const theme = useTheme();
+  const iconRadius = theme.radii.small;
   const fileManager = useFileManager();
   const { selectPath, togglePath } = useFileTreeActions();
   const navigation = useNavigation();
@@ -188,17 +189,17 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
             style={{
               width: ICON_SIZE,
               height: ICON_SIZE,
-              borderRadius: ICON_RADIUS,
+              borderRadius: iconRadius,
             }}
           />
         ) : FileApi.isFileVideo(item) ? (
           <VideoThumbnail
             file={item}
             width={ICON_SIZE}
-            iconRadius={ICON_RADIUS}
+            iconRadius={iconRadius}
           />
         ) : FileApi.isFileMusical(item) ? (
-          <View style={{ borderRadius: ICON_RADIUS }}>
+          <View style={{ borderRadius: iconRadius }}>
             <Icon
               size={ICON_SIZE}
               source={'file-music'}
@@ -206,23 +207,23 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
             />
           </View>
         ) : item.path?.endsWith('.pdf') ? (
-          <View style={{ borderRadius: ICON_RADIUS }}>
+          <View style={{ borderRadius: iconRadius }}>
             <Icon
               size={ICON_SIZE}
               source={'file-pdf-box'}
-              color={theme.pdfFileColor}
+              color={theme.documentFileColor}
             />
           </View>
         ) : /\.docx?$/i.test(item.path ?? '') ? (
-          <View style={{ borderRadius: ICON_RADIUS }}>
+          <View style={{ borderRadius: iconRadius }}>
             <Icon
               size={ICON_SIZE}
               source={'file-word'}
-              color={theme.docFileColor}
+              color={theme.documentFileColor}
             />
           </View>
         ) : /\.xlsx?$/i.test(item.path ?? '') ? (
-          <View style={{ borderRadius: ICON_RADIUS }}>
+          <View style={{ borderRadius: iconRadius }}>
             <Icon
               size={ICON_SIZE}
               source={'file-excel'}
@@ -230,7 +231,7 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
             />
           </View>
         ) : FileApi.isFileArchive(item) ? (
-          <View style={{ borderRadius: ICON_RADIUS }}>
+          <View style={{ borderRadius: iconRadius }}>
             <Icon
               size={ICON_SIZE}
               source={'archive-arrow-down'}
@@ -238,7 +239,7 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
             />
           </View>
         ) : (
-          <View style={{ borderRadius: ICON_RADIUS }}>
+          <View style={{ borderRadius: iconRadius }}>
             <Icon
               size={ICON_SIZE}
               color={item.isDirectory ? theme.folderColor : theme.fileColor}
@@ -338,14 +339,15 @@ const styles = StyleSheet.create({
 export default React.memo(DirectoryItemView);
 
 export const SkeletonItemView = React.memo(() => {
+  const theme = useTheme();
   return (
     <View
       style={{
         width: '100%',
         height: 60,
-        backgroundColor: 'rgba(180,180,180,0.9)',
+        backgroundColor: theme.skeletonColor,
         opacity: 0.5,
-        borderRadius: 4,
+        borderRadius: theme.radii.small,
       }}></View>
   );
 });

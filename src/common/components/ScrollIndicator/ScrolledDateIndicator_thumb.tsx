@@ -14,6 +14,7 @@ import { Icon } from 'react-native-paper';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import dayjs from 'dayjs';
 import { ScrollIndicatorContextType } from './ScrollIndicatorProvider';
+import { useTheme } from '../../../theme';
 
 const hapticFallbackOptions = {
   enableVibrateFallback: true,
@@ -44,6 +45,7 @@ export const ScrolledDateIndicator = forwardRef<
   ScrolledDateIndicatorRef,
   Props
 >(({ onScroll, scrollIndicator }, ref) => {
+  const theme = useTheme();
   const {
     dateMs: dateStartMs,
     clamped,
@@ -183,18 +185,34 @@ export const ScrolledDateIndicator = forwardRef<
           containerHeight.value = e.nativeEvent.layout.height;
           prepareContainer();
         }}>
-        <Animated.View style={[styles.dateBubble, bubbleStyle]}>
-          <Animated.Text style={styles.dateText}>
+        <Animated.View
+          style={[
+            styles.dateBubble,
+            {
+              borderRadius: theme.radii.large,
+              backgroundColor: theme.indicatorBubbleColor,
+            },
+            bubbleStyle,
+          ]}>
+          <Animated.Text style={[styles.dateText, { color: theme.negativeColor }]}>
             {timeBubbleText}
           </Animated.Text>
         </Animated.View>
 
         <GestureDetector gesture={panGesture}>
-          <Animated.View style={[styles.indicator, indicatorStyle]}>
+          <Animated.View
+            style={[
+              styles.indicator,
+              {
+                borderRadius: theme.radii.pill,
+                backgroundColor: theme.indicatorColor,
+              },
+              indicatorStyle,
+            ]}>
             <Icon
               source="drag-vertical"
               size={25}
-              color="rgba(255,255,255,0.9)"
+              color={theme.onImageColor}
             />
           </Animated.View>
         </GestureDetector>
@@ -215,8 +233,6 @@ const styles = StyleSheet.create({
     right: 5,
     height: 48,
     width: THUMB_EXPANDED_WIDTH,
-    borderRadius: 24,
-    backgroundColor: '#999',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -227,12 +243,9 @@ const styles = StyleSheet.create({
     width: DATE_BUBBLE_WIDTH,
     paddingVertical: 6,
     marginRight: 10,
-    borderRadius: 12,
-    backgroundColor: '#222',
     alignItems: 'center',
   },
   dateText: {
-    color: 'white',
     fontWeight: '600',
   },
 });

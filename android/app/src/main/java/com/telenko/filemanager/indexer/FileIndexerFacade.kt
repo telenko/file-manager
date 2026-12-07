@@ -99,10 +99,13 @@ class FileIndexerFacade private constructor(
         }
     }
 
-    fun getSearchIndexPage(offset: Long): List<FileIndexEntity> {
-        val query = fileIndexBox.query().build()
+    fun getSearchIndexPageAfterId(lastSeenId: Long): List<FileIndexEntity> {
+        val query = fileIndexBox.query()
+            .greater(FileIndexEntity_.id, lastSeenId)
+            .order(FileIndexEntity_.id)
+            .build()
         return try {
-            query.find(offset, SEARCH_INDEX_PAGE_SIZE.toLong())
+            query.find(0, SEARCH_INDEX_PAGE_SIZE.toLong())
         } finally {
             query.close()
         }

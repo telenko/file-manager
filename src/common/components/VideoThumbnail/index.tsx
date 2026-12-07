@@ -5,6 +5,7 @@ import { AppDispatch, RootState } from '../../../store';
 import { setVideoPreview } from '../../../store/fileDataSlice';
 import { ImageBackground } from 'react-native';
 import { Icon } from 'react-native-paper';
+import { useTheme } from '../../../theme';
 
 const VideoThumbnail = ({
   file,
@@ -15,6 +16,7 @@ const VideoThumbnail = ({
   width: number;
   iconRadius: number;
 }) => {
+  const theme = useTheme();
   const fallbackThumbnail =
     'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
   const [thumbnail, setThumbnail] = useState<string | null>(null);
@@ -64,7 +66,7 @@ const VideoThumbnail = ({
         borderRadius: iconRadius,
         overflow: 'hidden',
       }}>
-      <Icon size={25} color={'#fff'} source={'play-circle'} />
+      <Icon size={25} color={theme.negativeColor} source={'play-circle'} />
     </ImageBackground>
   );
 };

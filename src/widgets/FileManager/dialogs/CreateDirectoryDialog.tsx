@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Dialog, MD3Colors, Portal, Text } from 'react-native-paper';
+import { Button, Dialog, Portal, Text } from 'react-native-paper';
 import { useFileManager } from '../FileManagerContext';
 import { FileApi } from '../../../services/FileApi';
 import { useTranslation } from 'react-i18next';
 import { useExceptionHandler } from '../../../common/components/ExceptionHandler';
 import { useItemExists } from '../useItemExists';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import TextInput from '../../../common/components/TextInput';
 
 const CreateDirectoryDialog: React.FC = () => {
+  const theme = useTheme();
   const fileManager = useFileManager();
   const exceptionHandler = useExceptionHandler();
 
@@ -54,7 +55,7 @@ const CreateDirectoryDialog: React.FC = () => {
             error={exists && !loading}
           />
           {error ? (
-            <Text style={{ color: MD3Colors.error30 }}>{error}</Text>
+            <Text style={{ color: theme.errorTextColor }}>{error}</Text>
           ) : null}
         </Dialog.Content>
         <Dialog.Actions>

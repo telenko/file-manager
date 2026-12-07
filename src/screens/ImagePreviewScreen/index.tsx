@@ -20,7 +20,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { theme } from '../../theme';
+import { useTheme } from '../../theme';
 import { usePreviewableContextFiles } from './usePreviewableContextFiles';
 import { FileManagerPath } from '../../common/types/navigation';
 
@@ -48,6 +48,7 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
     params: { route, sort, searchQuery, source },
   },
 }) => {
+  const theme = useTheme();
   if (!route) {
     return null;
   }
@@ -86,14 +87,21 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
         <Animated.View style={[{ flex: 1 }, animatedHeaderStyle]}>
           <AppHeader
             {...props}
-            style={[isLandscape ? styles.headerAbsolute : null]}
+            style={[
+              isLandscape
+                ? [
+                    styles.headerAbsolute,
+                    { backgroundColor: theme.imageOverlayColor },
+                  ]
+                : null,
+            ]}
             headerBackColor={isLandscape ? theme.negativeColor : undefined}
           />
         </Animated.View>
       ),
       headerTitleStyle: isLandscape ? { color: theme.negativeColor } : {},
     });
-  }, [showActions, isLandscape]);
+  }, [showActions, isLandscape, theme]);
 
   useEffect(() => {
     return () => {
@@ -249,7 +257,9 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
         <Animated.View
           style={[
             styles.overlayStatic,
-            isLandscape ? styles.overlayAbsolute : {},
+            isLandscape
+              ? [styles.overlayAbsolute, { backgroundColor: theme.imageOverlayColor }]
+              : {},
             animatedStyle,
           ]}>
           {actions.map(action => {
@@ -286,16 +296,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    color: 'white',
-    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   headerAbsolute: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    color: 'white',
-    backgroundColor: 'rgba(0,0,0,0.5)',
   },
 });
 

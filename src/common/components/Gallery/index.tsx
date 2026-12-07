@@ -9,6 +9,7 @@ import Animated, {
   Extrapolation,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useTheme } from '../../../theme';
 
 type GalleryProps<T> = {
   items: T[];
@@ -27,6 +28,7 @@ export default function SimpleGallery<T>({
   onItemOpen,
   disableScrolling = false,
 }: GalleryProps<T>) {
+  const theme = useTheme();
   const screen = Dimensions.get('window');
 
   // === SHARED VALUES ===
@@ -179,7 +181,11 @@ export default function SimpleGallery<T>({
 
   return (
     <GestureDetector gesture={panGesture}>
-      <View style={styles.container}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: theme.imageBackgroundColor },
+        ]}>
         {isSwipingLoc && prevItem && (
           <Animated.View
             style={[styles.item, prevStyle]}
@@ -207,6 +213,6 @@ export default function SimpleGallery<T>({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
+  container: { flex: 1, overflow: 'hidden' },
   item: { position: 'absolute', width: '100%', height: '100%' },
 });

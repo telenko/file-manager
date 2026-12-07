@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Button,
   Dialog,
-  MD2Colors,
   Portal,
   Text,
 } from 'react-native-paper';
@@ -11,11 +10,12 @@ import { useFileManager } from '../FileManagerContext';
 import { useTranslation } from 'react-i18next';
 import { useBackAction } from '../../../common/hooks/useBackAction';
 import { View } from 'react-native';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 
 const STARTUP_DELAY_MS = 1500;
 
 const LongOperationDialog: React.FC = () => {
+  const theme = useTheme();
   const fileManager = useFileManager();
   const [dialogActive, setDialogActive] = useState(false);
   const hasLongOperation = !!fileManager.longOperation;
@@ -71,7 +71,7 @@ const LongOperationDialog: React.FC = () => {
               justifyContent: 'flex-start',
             }}>
             <View style={{ marginRight: 15 }}>
-              <ActivityIndicator animating color={MD2Colors.blueA400} />
+              <ActivityIndicator animating color={theme.selectionColor} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, flexWrap: 'wrap', width: '100%' }}>

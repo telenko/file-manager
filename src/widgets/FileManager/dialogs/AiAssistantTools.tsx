@@ -7,12 +7,13 @@ import {
   ProgressBar,
   Text,
 } from 'react-native-paper';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../../store';
 import { enableAiAssistant } from '../../../store/aiAssistantSlice';
 
 const AiAssistantTools: React.FC = () => {
+  const theme = useTheme();
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const { status, modelsDownloaded, progress, errorMessage } = useSelector(
@@ -26,7 +27,7 @@ const AiAssistantTools: React.FC = () => {
         padding: 12,
         borderWidth: 1,
         borderColor: theme.selectionColor,
-        borderRadius: theme.radiusMedium,
+        borderRadius: theme.radii.small,
       }}>
       <Text variant="titleMedium">{t('aiAssistantTools')}</Text>
       <Text style={{ marginTop: 4 }}>{t('aiAssistantToolsDescription')}</Text>
@@ -70,7 +71,7 @@ const AiAssistantTools: React.FC = () => {
       ) : null}
 
       {status === 'error' ? (
-        <Text style={{ marginTop: 8, color: '#b00020' }}>
+        <Text style={{ marginTop: 8, color: theme.errorTextColor }}>
           {errorMessage || t('aiAssistantError')}
         </Text>
       ) : null}

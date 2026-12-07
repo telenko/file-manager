@@ -25,7 +25,6 @@ export type SearchIndexProgress = {
   percentage: number;
   indexedFiles: number;
   totalFiles: number;
-  status: string;
 };
 
 const initialState: FileManagerState = {
@@ -45,7 +44,6 @@ const initialState: FileManagerState = {
     percentage: 0,
     indexedFiles: 0,
     totalFiles: 0,
-    status: 'idle',
   },
 };
 

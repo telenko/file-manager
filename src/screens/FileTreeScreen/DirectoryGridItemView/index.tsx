@@ -5,7 +5,7 @@ import {
   FileApi,
   type DirItem as DirectoryItemType,
 } from '../../../services/FileApi';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { useNavigation } from '../../../common/hooks/useNavigation';
 import {
   getRouteMetadatas,
@@ -19,7 +19,7 @@ import {
 } from '../FileTreeContext';
 import { useExceptionHandler } from '../../../common/components/ExceptionHandler';
 import VideoThumbnail from '../../../common/components/VideoThumbnail';
-import { calcGridColumns, GRID_HEIGHT } from '../../../common/utils/layout';
+import { calcGridColumns } from '../../../common/utils/layout';
 import { specialFolderIcon } from '../specialFoldersIcons';
 import { useSearchQueryRef } from '../SearchQueryContext';
 
@@ -27,11 +27,12 @@ type DirItemProps = {
   item: DirectoryItemType;
 };
 
-const ICON_RADIUS = 4;
 const GRID_GAP_SINGLE = 2.5;
 const GRID_DESCRIPTION_HEIGHT = 20;
 
 const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
+  const theme = useTheme();
+  const iconRadius = theme.radii.small;
   const fileManager = useFileManager();
   const { selectPath, togglePath } = useFileTreeActions();
   const navigation = useNavigation();
@@ -39,8 +40,10 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
   const exceptionHandler = useExceptionHandler();
   const { width } = useWindowDimensions();
   
-  const GRID_WIDTH = width / calcGridColumns(width) - 5;
+  const GRID_WIDTH =
+    width / calcGridColumns(width, theme.layout.GRID_WIDTH_BASE) - 5;
   const ICON_SIZE = GRID_WIDTH - 20;
+  const GRID_HEIGHT = theme.layout.GRID_HEIGHT;
   
   const routeMetadatas = getRouteMetadatas(navigation);
   const mode: FileScreenProps['route']['params']['mode'] = routeMetadatas?.mode;
@@ -55,7 +58,7 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
       return (
         <Image
           source={{ uri: `file://${item.path}` }}
-          style={{ width: '100%', height: '100%', borderRadius: ICON_RADIUS }}
+          style={{ width: '100%', height: '100%', borderRadius: iconRadius }}
         />
       );
     }
@@ -64,7 +67,7 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
         <VideoThumbnail
           file={item}
           width={GRID_WIDTH - GRID_GAP_SINGLE * 2 - 10}
-          iconRadius={ICON_RADIUS}
+          iconRadius={iconRadius}
         />
       );
     }
@@ -75,12 +78,20 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
     }
     if (item.path?.endsWith('.pdf')) {
       return (
-        <Icon size={ICON_SIZE} source="file-pdf-box" color={theme.pdfFileColor} />
+        <Icon
+          size={ICON_SIZE}
+          source="file-pdf-box"
+          color={theme.documentFileColor}
+        />
       );
     }
     if (/\.docx?$/i.test(item.path ?? '')) {
       return (
-        <Icon size={ICON_SIZE} source="file-word" color={theme.docFileColor} />
+        <Icon
+          size={ICON_SIZE}
+          source="file-word"
+          color={theme.documentFileColor}
+        />
       );
     }
     if (/\.xlsx?$/i.test(item.path ?? '')) {
@@ -103,7 +114,7 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
       );
     }
     return <Icon size={ICON_SIZE} color={theme.fileColor} source="file" />;
-  }, [item, GRID_WIDTH, ICON_SIZE]);
+  }, [item, GRID_WIDTH, ICON_SIZE, theme, iconRadius]);
 
   // Event handlers wrapped in useCallback
   const handleLongPress = useCallback(() => {
@@ -154,9 +165,10 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
         style={[
           styles.pressableContainer,
           {
+            borderRadius: theme.radii.large,
             backgroundColor:
               multiSelectActivated && isSelected
-                ? 'rgba(180,180,180,0.3)'
+                ? theme.selectionOverlayColor
                 : 'transparent',
           },
         ]}
@@ -166,7 +178,10 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
             styles.contentContainer,
             {
               width: GRID_WIDTH - GRID_GAP_SINGLE * 3,
-              height: GRID_HEIGHT - GRID_DESCRIPTION_HEIGHT - GRID_GAP_SINGLE * 2,
+              height:
+                GRID_HEIGHT -
+                GRID_DESCRIPTION_HEIGHT -
+                GRID_GAP_SINGLE * 2,
               marginTop: item.isDirectory ? 12 : 5,
             },
           ]}
@@ -190,10 +205,18 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
             style={styles.iconButton}
             size={25}
             icon="check-circle"
-            iconColor="rgb(52,116,235)"
+            iconColor={theme.selectionColor}
             onPress={handleToggleSelection}
           />
-          <View style={styles.badgeBackground} />
+          <View
+            style={[
+              styles.badgeBackground,
+              {
+                borderRadius: theme.radii.round,
+                backgroundColor: theme.surfaceColor,
+              },
+            ]}
+          />
         </>
       )}
     </View>
@@ -209,7 +232,6 @@ const styles = StyleSheet.create({
   pressableContainer: {
     height: '100%',
     width: '100%',
-    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 1.5,
@@ -240,8 +262,6 @@ const styles = StyleSheet.create({
     top: 3.5,
     width: 20,
     height: 20,
-    borderRadius: 10,
-    backgroundColor: 'white',
     zIndex: 5,
   },
 });
@@ -249,16 +269,21 @@ const styles = StyleSheet.create({
 export default React.memo(DirectoryGridItemView);
 
 export const SkeletonGridItemView = React.memo(() => {
+  const theme = useTheme();
   const { width } = useWindowDimensions();
-  const GRID_WIDTH = width / calcGridColumns(width) - 5;
+  const GRID_WIDTH =
+    width / calcGridColumns(width, theme.layout.GRID_WIDTH_BASE) - 5;
   return (
     <View
       style={{
         width: GRID_WIDTH - GRID_GAP_SINGLE * 3,
-        height: GRID_HEIGHT - GRID_DESCRIPTION_HEIGHT - GRID_GAP_SINGLE * 2,
-        backgroundColor: 'rgba(180,180,180,0.9)',
+        height:
+          theme.layout.GRID_HEIGHT -
+          GRID_DESCRIPTION_HEIGHT -
+          GRID_GAP_SINGLE * 2,
+        backgroundColor: theme.skeletonColor,
         opacity: 0.5,
-        borderRadius: 4,
+        borderRadius: theme.radii.small,
       }}
     />
   );

@@ -1,13 +1,23 @@
 import React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
+import { useTheme } from "../../../theme";
 
 export const LoadingOverlay = () => {
+    const theme = useTheme();
     // @TODO AI localize
-    return <View style={styles.scrollOverlay} pointerEvents="auto">
-        <View style={styles.scrollOverlayCard}>
-            <ActivityIndicator size="large" color="#6200ee" />
-            <Text style={styles.scrollOverlayTitle}>...please wait</Text>
+    return <View style={[styles.scrollOverlay, { backgroundColor: theme.overlayColor }]} pointerEvents="auto">
+        <View
+          style={[
+            styles.scrollOverlayCard,
+            {
+              backgroundColor: theme.surfaceColor,
+              shadowColor: theme.shadowColor,
+              borderRadius: theme.radii.xxlarge,
+            },
+          ]}>
+            <ActivityIndicator size="large" color={theme.selectionColor} />
+            <Text style={[styles.scrollOverlayTitle, { color: theme.textColor }]}>...please wait</Text>
         </View>
     </View>
 }
@@ -15,20 +25,16 @@ export const LoadingOverlay = () => {
 const styles = StyleSheet.create({
     scrollOverlay: {
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: 'rgba(18, 18, 22, 0.35)',
         justifyContent: 'center',
         alignItems: 'center',
         zIndex: 20,
     },
     scrollOverlayCard: {
-        backgroundColor: '#ffffff',
         paddingHorizontal: 28,
         paddingVertical: 22,
-        borderRadius: 14,
         alignItems: 'center',
         gap: 12,
         elevation: 6,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.16,
         shadowRadius: 8,
@@ -36,6 +42,5 @@ const styles = StyleSheet.create({
     scrollOverlayTitle: {
         fontSize: 15,
         fontWeight: '600',
-        color: '#1c1b1f',
     },
 });

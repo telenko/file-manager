@@ -9,7 +9,7 @@ import {
 import { useFileManager } from '../FileManagerContext';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { FileApi } from '../../../services/FileApi';
 
 const styles = StyleSheet.create({
@@ -31,6 +31,7 @@ const styles = StyleSheet.create({
 });
 
 const FileDetailsDialog: React.FC = () => {
+  const theme = useTheme();
   const fileManager = useFileManager();
   const { t } = useTranslation();
   const [size, setSize] = useState('');
@@ -63,7 +64,7 @@ const FileDetailsDialog: React.FC = () => {
   }, [fileManager?.fileDetails?.path]);
 
   if (!fileManager.fileDetails) {
-    return;
+    return null;
   }
 
   const hideDialog = () => fileManager.setFileDetails(null);

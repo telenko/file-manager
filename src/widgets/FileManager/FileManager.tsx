@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import FileTreeScreen from '../../screens/FileTreeScreen';
 import { FileManagerNavigation } from '../../common/types/navigation';
@@ -16,11 +17,12 @@ import { useFsRoots } from './useFsRoots';
 import { useLayout, useSort } from './settings';
 import SettingsDialog from './dialogs/SettingsDialog';
 import { useInitialState } from './useInitialState';
-import { theme } from '../../theme';
+import { useTheme } from '../../theme';
 import { AppState, DeviceEventEmitter, NativeModules, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import type { AppDispatch } from '../../store';
 import { removeFiles } from '../../store/fileDataSlice';
+import { startSearchIndexProgressSync } from '../../store/searchIndexProgress';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -28,6 +30,7 @@ import {
 
 const Stack = createNativeStackNavigator<FileManagerNavigation>();
 export default function FileManager() {
+  const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -39,6 +42,8 @@ export default function FileManager() {
   useEffect(() => {
     refreshRoots();
   }, []);
+
+  useEffect(() => dispatch(startSearchIndexProgressSync()), [dispatch]);
 
   useEffect(() => {
     const { FileIndexer } = NativeModules;
@@ -98,13 +103,25 @@ export default function FileManager() {
 
   return (
     <>
-      <NavigationContainer initialState={state}>
+      <NavigationContainer
+        initialState={state}
+        theme={{
+          ...(theme.isDark ? DarkTheme : DefaultTheme),
+          colors: {
+            ...(theme.isDark ? DarkTheme : DefaultTheme).colors,
+            primary: theme.selectionColor,
+            background: theme.backgroundColor,
+            card: theme.surfaceColor,
+            text: theme.textColor,
+            border: theme.outlineColor,
+          },
+        }}>
         {dialogs}
         <Stack.Navigator
           screenOptions={{
             header: props => <AppHeader {...props} />,
             contentStyle: {
-              backgroundColor: '#fff',
+              backgroundColor: theme.backgroundColor,
               marginTop: insets.top,
               marginLeft: insets.left,
               marginRight: insets.right,

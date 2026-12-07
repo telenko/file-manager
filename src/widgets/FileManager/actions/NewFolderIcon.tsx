@@ -2,9 +2,10 @@ import React from 'react';
 import { IconButton } from 'react-native-paper';
 import { useFileManager } from '../FileManagerContext';
 import { useNavigation } from '../../../common/hooks/useNavigation';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 
 const NewFolderIcon = () => {
+  const theme = useTheme();
   const fileManager = useFileManager();
   const navigation = useNavigation();
 

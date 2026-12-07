@@ -25,7 +25,6 @@ class SearchFilesModule(private val reactContext: ReactApplicationContext) : Rea
             putInt("percentage", progress.getInt("percentage", 0))
             putInt("indexedFiles", progress.getInt("indexedFiles", 0))
             putInt("totalFiles", progress.getInt("totalFiles", 0))
-            putString("status", progress.getString("status", "idle"))
         }
         promise.resolve(params)
     }

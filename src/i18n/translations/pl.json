@@ -79,7 +79,6 @@
     "aiAssistantDownloadProgress": "Pobieranie narzędzi AI: {{percentage}}%",
     "aiAssistantError": "Nie udało się przygotować narzędzi asystenta AI.",
     "searchIndexingProgress": "Indeksowanie wyszukiwania: {{percentage}}%",
-    "searchIndexChargingInfo": "Lepiej z ładowarką! Aby wyszukiwanie AI było lepsze i szybsze, zalecamy podłączenie telefonu do ładowarki na czas konfiguracji.",
     "storeLatestFolder": "Zapamiętaj ostatni folder",
     "storeLatestFolderInfo": "Jeśli chcesz, możemy zapamiętać ostatni otwarty folder. Przy następnym uruchomieniu aplikacji folder zostanie automatycznie otwarty.",
     "mediaTypeImages": "Obrazy",

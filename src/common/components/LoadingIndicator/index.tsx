@@ -3,10 +3,11 @@ import { Animated, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   ActivityIndicatorProps,
-  MD2Colors,
 } from 'react-native-paper';
+import { useTheme } from '../../../theme';
 
 const LoadingIndicator: React.FC<ActivityIndicatorProps> = props => {
+  const theme = useTheme();
   const [fadeIn] = useState(new Animated.Value(0));
   useEffect(() => {
     Animated.timing(fadeIn, {
@@ -18,7 +19,7 @@ const LoadingIndicator: React.FC<ActivityIndicatorProps> = props => {
   return (
     <View style={styles.loadingContainer}>
       <Animated.View style={{ opacity: fadeIn }}>
-        <ActivityIndicator animating color={MD2Colors.blueA400} {...props} />
+        <ActivityIndicator animating color={theme.selectionColor} {...props} />
       </Animated.View>
     </View>
   );

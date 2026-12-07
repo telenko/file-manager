@@ -12,13 +12,14 @@ import {
 } from 'react-native-paper';
 import { Linking, View } from 'react-native';
 import { APP_LINK_SELF_URL } from '../settings';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import Popover from 'react-native-popover-view';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../store';
 import AiAssistantTools from './AiAssistantTools';
 
 const SettingsDialog: React.FC = () => {
+  const theme = useTheme();
   const fileManager = useFileManager();
   const { t } = useTranslation();
   const searchProgress = useSelector(
@@ -43,31 +44,10 @@ const SettingsDialog: React.FC = () => {
             minHeight: 120,
           }}>
           <View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                width: '100%',
-              }}>
-              <View style={{ flex: 1 }}>
-                <ProgressBar
-                  progress={searchProgress.percentage / 100}
-                  color={theme.selectionColor}
-                />
-              </View>
-              <Popover
-                from={
-                  <IconButton
-                    icon="lightning-bolt"
-                    accessibilityLabel={t('searchIndexChargingInfo')}
-                    style={{ margin: 0, width: 30, marginLeft: 10 }}
-                  />
-                }>
-                <View style={{ padding: 10, borderRadius: theme.radiusMedium }}>
-                  <Text>{t('searchIndexChargingInfo')}</Text>
-                </View>
-              </Popover>
-            </View>
+            <ProgressBar
+              progress={searchProgress.percentage / 100}
+              color={theme.selectionColor}
+            />
             <Text>
               {t('searchIndexingProgress', {
                 percentage: searchProgress.percentage,
@@ -86,7 +66,7 @@ const SettingsDialog: React.FC = () => {
             <Text>{t('storeLatestFolder')}</Text>
             <View style={{ marginRight: 'auto' }}>
               <Popover from={<IconButton icon="information" />}>
-                <View style={{ padding: 10, borderRadius: theme.radiusMedium }}>
+                <View style={{ padding: 10, borderRadius: theme.radii.small }}>
                   <Text>{t('storeLatestFolderInfo')}</Text>
                 </View>
               </Popover>
@@ -101,7 +81,7 @@ const SettingsDialog: React.FC = () => {
           </View>
 
           <Button
-            style={{ marginTop: 'auto', borderRadius: theme.radiusMedium }}
+            style={{ marginTop: 'auto', borderRadius: theme.radii.small }}
             mode="outlined"
             textColor={theme.selectionColor}
             onPress={() => {

@@ -1,9 +1,10 @@
 import React, { forwardRef } from 'react';
 import { TextInput as TextInputPaper } from 'react-native-paper';
-import { theme } from '../../theme';
+import { useTheme } from '../../theme';
 
 //  @ts-ignore
 const TextInput: typeof TextInputPaper = forwardRef((props, ref) => {
+  const theme = useTheme();
   return (
     <TextInputPaper
       //  @ts-ignore

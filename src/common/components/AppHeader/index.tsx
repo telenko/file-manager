@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { IconButton } from 'react-native-paper';
 import { NativeStackHeaderProps } from '@react-navigation/native-stack';
 
@@ -15,6 +15,7 @@ const AppHeader = ({
   style?: StyleProp<ViewStyle>;
   headerBackColor?: string;
 }) => {
+  const theme = useTheme();
   const title =
     options.headerTitle !== undefined
       ? options.headerTitle
@@ -23,7 +24,12 @@ const AppHeader = ({
       : route.name;
 
   return (
-    <View style={[styles.headerContainer, style]}>
+    <View
+      style={[
+        styles.headerContainer,
+        { backgroundColor: theme.surfaceColor },
+        style,
+      ]}>
       {back ? (
         <IconButton
           style={{ marginRight: -5 }}
@@ -34,7 +40,16 @@ const AppHeader = ({
         />
       ) : null}
       {title ? (
-        <Text style={[styles.headerTitle, options.headerTitleStyle]}>
+        <Text
+          style={[
+            styles.headerTitle,
+            {
+              fontSize: theme.sizes.HEADER_TITLE_FONT,
+              fontFamily: theme.regularText,
+              color: theme.fileTitleColor,
+            },
+            options.headerTitleStyle,
+          ]}>
           {title as string}
         </Text>
       ) : null}
@@ -57,16 +72,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     height: 50,
-    backgroundColor: '#fff',
     borderBottomWidth: 0,
     paddingHorizontal: 5,
     marginBottom: 3,
   },
   // @TODO Andrii think on copy/move title
   headerTitle: {
-    fontSize: theme.sizes.HEADER_TITLE_FONT,
-    fontFamily: theme.regularText,
-    color: theme.fileTitleColor,
     flex: 1,
     marginLeft: 10,
   },

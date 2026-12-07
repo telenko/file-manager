@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleProp, TextStyle, View } from 'react-native';
 import { IconButton, IconButtonProps, Text } from 'react-native-paper';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 
 const ActionButton: React.FC<
   IconButtonProps & { text: string; textStyle?: StyleProp<TextStyle> }
 > = ({ text, style, textStyle, ...props }) => {
+  const theme = useTheme();
   return (
     <View style={{ justifyContent: 'center', alignItems: 'center' }}>
       <IconButton {...props} style={{ marginBottom: -5 }} />

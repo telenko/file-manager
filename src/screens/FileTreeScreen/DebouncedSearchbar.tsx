@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Badge,
@@ -18,7 +18,7 @@ import {
   setSelectedMediaTypes,
 } from '../../store/fileTreeSlice';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { theme } from '../../theme';
+import { useTheme } from '../../theme';
 import { useSearchQuery } from './SearchQueryContext';
 
 interface DebouncedSearchbarProps {
@@ -59,9 +59,11 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
   placeholder = 'Search files...',
   style,
   inputStyle,
-  iconColor = "#2020f6",
-  placeholderTextColor = '#888',
+  iconColor,
+  placeholderTextColor,
 }) => {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const { searchQuery, setSearchQuery } = useSearchQuery();
@@ -156,8 +158,8 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
         onChangeText={setSearchQuery}
         style={style}
         inputStyle={inputStyle}
-        iconColor={iconColor}
-        placeholderTextColor={placeholderTextColor}
+        iconColor={iconColor ?? theme.selectionColor}
+        placeholderTextColor={placeholderTextColor ?? theme.placeholderColor}
         mode="bar"
         right={() => (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -281,10 +283,10 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
   dialog: {
-    backgroundColor: '#f8f9fc',
-    borderRadius: 24,
+    backgroundColor: theme.filterDialogColor,
+    borderRadius: theme.radii.pill,
     marginHorizontal: 20,
   },
   dialogHeader: {
@@ -299,11 +301,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dialogTitle: {
-    color: '#202431',
+    color: theme.textColor,
     fontWeight: '700',
   },
   dialogDescription: {
-    color: '#5d6472',
+    color: theme.secondaryTextColor,
     marginTop: 4,
   },
   chipScroll: {
@@ -320,13 +322,13 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   selectedFilterChip: {
-    backgroundColor: '#e3edff',
+    backgroundColor: theme.selectedSurfaceColor,
     borderColor: theme.selectionColor,
   },
   selectionSummary: {
     alignItems: 'center',
-    backgroundColor: '#edf2fb',
-    borderRadius: 16,
+    backgroundColor: theme.surfaceVariantColor,
+    borderRadius: theme.radii.xxlarge,
     flexDirection: 'row',
     marginTop: 12,
     paddingHorizontal: 8,
@@ -335,11 +337,11 @@ const styles = StyleSheet.create({
     margin: 0,
   },
   summaryText: {
-    color: '#414958',
+    color: theme.subtleTextColor,
     flex: 1,
   },
   dialogActions: {
-    borderTopColor: '#e2e6ee',
+    borderTopColor: theme.outlineColor,
     borderTopWidth: StyleSheet.hairlineWidth,
     justifyContent: 'space-between',
     paddingHorizontal: 20,
@@ -356,7 +358,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   filterBadge: {
-    backgroundColor: '#3474eb',
-    color: '#fff',
+    backgroundColor: theme.selectionColor,
+    color: theme.negativeColor,
   },
 });

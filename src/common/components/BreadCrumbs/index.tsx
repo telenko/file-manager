@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Chip, Icon, MD3Colors } from 'react-native-paper';
-import { theme } from '../../../theme';
+import { Chip, Icon } from 'react-native-paper';
+import { useTheme } from '../../../theme';
 
 export type BreadCrumbItem = {
   id: string;
@@ -14,6 +14,7 @@ type BreadCrumbsProps = {
 };
 
 const BreadCrumbs: React.FC<BreadCrumbsProps> = ({ items }) => {
+  const theme = useTheme();
   const scrollViewRef = useRef<any>(null);
   useEffect(() => {
     if (scrollViewRef.current) {
@@ -42,7 +43,7 @@ const BreadCrumbs: React.FC<BreadCrumbsProps> = ({ items }) => {
               }}
               style={{
                 ...styles.item,
-                ...(isActive ? styles.activeItem : styles.inactiveItem),
+                backgroundColor: theme.filePathColor,
               }}>
               {item.name}
             </Chip>
@@ -72,12 +73,6 @@ const styles = StyleSheet.create({
   item: {
     paddingTop: 0,
     paddingBottom: 0,
-  },
-  inactiveItem: {
-    backgroundColor: theme.filePathColor,
-  },
-  activeItem: {
-    backgroundColor: theme.filePathColor,
   },
 });
 

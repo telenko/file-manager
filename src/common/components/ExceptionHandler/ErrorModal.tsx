@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Button, Dialog, MD3Colors, Modal, Text } from 'react-native-paper';
+import { Button, Dialog, Modal, Text } from 'react-native-paper';
 import { ErrorType, FileManagerError } from '.';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Linking, ScrollView, View } from 'react-native';
@@ -13,11 +13,15 @@ const ErrorReport: React.FC<{
   onDismiss: () => void;
 }> = ({ error, onDismiss }) => {
   const { t } = useTranslation();
+  const theme = useTheme();
   return (
     <Modal
       visible
       onDismiss={onDismiss}
-      contentContainerStyle={{ flex: 1, backgroundColor: '#fff' }}>
+      contentContainerStyle={{
+        flex: 1,
+        backgroundColor: theme.surfaceColor,
+      }}>
       <SafeAreaView style={{ flex: 1 }}>
         <Text style={{ fontFamily: theme.strongText, fontSize: 20 }}>
           Please send email into "{EMAIL}" with topic "Error occured in File
@@ -39,6 +43,7 @@ const ErrorModal: React.FC<{
   onDismiss: () => void;
 }> = ({ error, onDismiss }) => {
   const { t } = useTranslation();
+  const theme = useTheme();
   const [reportView, setReportView] = useState(false);
   return (
     <>
@@ -47,7 +52,7 @@ const ErrorModal: React.FC<{
           <Text
             style={{
               fontFamily: theme.strongText,
-              color: MD3Colors.error0,
+              color: theme.errorColor,
             }}>
             {t('errorOccured')}
           </Text>
@@ -56,7 +61,7 @@ const ErrorModal: React.FC<{
           <Text
             style={{
               fontFamily: theme.mediumText,
-              color: MD3Colors.error10,
+              color: theme.errorTextColor,
             }}>
             {error.message ?? error}
           </Text>

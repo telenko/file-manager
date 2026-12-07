@@ -75,7 +75,6 @@
     "aiAssistantDownloadProgress": "KI-Funktionen werden heruntergeladen: {{percentage}}%",
     "aiAssistantError": "Die KI-Assistentenfunktionen konnten nicht vorbereitet werden.",
     "searchIndexingProgress": "Suchindexierung: {{percentage}}%",
-    "searchIndexChargingInfo": "Mit angeschlossenem Ladegerät geht es besser! Für eine bessere und schnellere KI-Suche empfehlen wir, das Telefon während der Einrichtung ans Ladegerät anzuschließen.",
     "storeLatestFolder": "Letzten Ordner merken",
     "storeLatestFolderInfo": "Wenn Sie möchten, können wir uns den zuletzt geöffneten Ordner merken. Beim nächsten Öffnen der App wird dieser Ordner automatisch wieder geöffnet.",
     "mediaTypeImages": "Bilder",

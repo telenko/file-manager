@@ -36,8 +36,6 @@ import { ActivityIndicator, Text } from 'react-native-paper';
 import SelectorAction from './SelectorAction';
 import {
   calcGridColumns,
-  GRID_HEIGHT,
-  LIST_HEIGHT,
 } from '../../common/utils/layout';
 import {
   SEARCH_INDEX_PATH,
@@ -59,6 +57,7 @@ import type { FileTreeListRef } from './FileTreeList';
 import { SearchQueryProvider, useSearchQuery } from './SearchQueryContext';
 import { useScrollToIndexEffect } from './useScrollToIndex';
 import { LoadingOverlay } from '../../common/components/LoadingOverlay';
+import { useTheme } from '../../theme';
 
 export type FileScreenProps = {
   route: {
@@ -79,6 +78,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
     },
   } = stackRoute;
   const route = routeWithQuery;
+  const theme = useTheme();
   const targetScrollPath = routeMetadatas.scrollTo;
   const { width: SCREEN_WIDTH } = useWindowDimensions();
   const scrollIndicator = useScrollIndicatorState();
@@ -247,14 +247,20 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
 
           if (fileManager.layout === 'list') {
             dim.width = SCREEN_WIDTH;
-            dim.height = LIST_HEIGHT;
+            dim.height = theme.layout.LIST_HEIGHT;
           } else {
-            dim.width = SCREEN_WIDTH / calcGridColumns(SCREEN_WIDTH) - 5;
-            dim.height = GRID_HEIGHT;
+            dim.width =
+              SCREEN_WIDTH /
+                calcGridColumns(
+                  SCREEN_WIDTH,
+                  theme.layout.GRID_WIDTH_BASE,
+                ) -
+              5;
+            dim.height = theme.layout.GRID_HEIGHT;
           }
         },
       ),
-    [SCREEN_WIDTH, fileManager.layout],
+    [SCREEN_WIDTH, fileManager.layout, theme],
   );
 
   const rowRenderer = useCallback(
@@ -318,10 +324,16 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
         {source === 'search' ? (
           <View style={styles.searchContainer}>
             <DebouncedSearchbar
-              style={styles.searchBar}
+              style={[
+                styles.searchBar,
+                {
+                  backgroundColor: theme.searchBarColor,
+                  borderRadius: theme.radii.medium,
+                },
+              ]}
               inputStyle={styles.searchInput}
-              iconColor={'#6200ee'}
-              placeholderTextColor="#888"
+              iconColor={theme.selectionColor}
+              placeholderTextColor={theme.placeholderColor}
             />
           </View>
         ) : (
@@ -524,8 +536,6 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     elevation: 0, // Прибираємо стандартну тінь Android для більш плоского та сучасного вигляду
-    backgroundColor: 'rgba(0, 0, 0, 0.05)',
-    borderRadius: 8,
     height: 40,
   },
   searchInput: {

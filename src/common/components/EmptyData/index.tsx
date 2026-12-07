@@ -1,9 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 
 const EmptyData = ({ message }: { message: string }) => {
+  const theme = useTheme();
   return (
     <View
       style={{

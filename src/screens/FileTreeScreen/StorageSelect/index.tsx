@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Icon,
   List,
-  MD3Colors,
   Menu,
   ProgressBar,
   Text,
@@ -11,12 +10,13 @@ import { FileApi } from '../../../services/FileApi';
 import { useFileManager } from '../../../widgets/FileManager';
 import { useNavigation } from '../../../common/hooks/useNavigation';
 import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
-import { theme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { useDispatch, useSelector } from 'react-redux';
 import { setSource } from '../../../store/fileTreeSlice';
 import { RootState } from '../../../store';
 
 const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
+  const theme = useTheme();
   const fileManager = useFileManager();
   const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
@@ -39,7 +39,7 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
         <TouchableOpacity
           style={{
             alignSelf: 'flex-start',
-            borderRadius: theme.radiusPrimary,
+            borderRadius: theme.radii.large,
             flexDirection: 'row',
             backgroundColor: theme.filePathColor,
             alignItems: 'center',
@@ -124,9 +124,9 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
                 1 - (root.freeSpace ?? 0) / (root.totalSpace ?? 0);
               const progressColor = (() => {
                 if (percentage < 0.8) {
-                  return MD3Colors.primary50;
+                  return theme.selectionColor;
                 }
-                return MD3Colors.error50;
+                return theme.errorColor;
               })();
               return (
                 <View>
