@@ -9,6 +9,7 @@ import {
   appendIndexFiles,
   resolveFilePaths,
   setIndexFiles,
+  setIndexMediaTypesKey,
   setIndexReady,
 } from '../../../store/fileDataSlice';
 import { usePagedLoader } from './usePagedLoader';
@@ -50,6 +51,11 @@ export const useIndexDataManager: DataManagerHookType = ({
     (state: RootState) =>
       (isActive && state.fileData.fileRecord) || EMPTY_FILE_RECORD,
   );
+  const indexMediaTypesKey = useSelector(
+    (state: RootState) => state.fileData.indexMediaTypesKey,
+  );
+  const indexMediaTypesKeyRef = useRef(indexMediaTypesKey);
+  indexMediaTypesKeyRef.current = indexMediaTypesKey;
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -66,6 +72,10 @@ export const useIndexDataManager: DataManagerHookType = ({
     [items, language, isActive],
   );
   const dispatch = useDispatch<AppDispatch>();
+  const selectedMediaTypesKey = selectedMediaTypes.join(',');
+  const selectedMediaTypesKeyRef = useRef(selectedMediaTypesKey);
+  selectedMediaTypesKeyRef.current = selectedMediaTypesKey;
+  const previousMediaTypesKeyRef = useRef(selectedMediaTypesKey);
 
   const setItems = useCallback(
     (newItems: DirItem[], append: boolean) => {
@@ -87,6 +97,7 @@ export const useIndexDataManager: DataManagerHookType = ({
   }, [selectedMediaTypes]);
 
   const onCompleteWrapper = useCallback(() => {
+    dispatch(setIndexMediaTypesKey(selectedMediaTypesKeyRef.current));
     onCompleteRef.current?.();
     dispatch(setIndexReady(true));
   }, []);
@@ -104,12 +115,33 @@ export const useIndexDataManager: DataManagerHookType = ({
   );
 
   const loadWrapper = useCallback(async (preferCache?: boolean) => {
-    if (preferCache && isIndexReady) {
+    if (
+      preferCache &&
+      isIndexReady &&
+      indexMediaTypesKeyRef.current === selectedMediaTypesKey
+    ) {
       onCompleteWrapper();
       return;
     }
     await load();
-  }, [load, isIndexReady, onCompleteWrapper]);
+  }, [load, isIndexReady, onCompleteWrapper, selectedMediaTypesKey]);
+
+  useEffect(() => {
+    const mediaTypesChanged =
+      previousMediaTypesKeyRef.current !== selectedMediaTypesKey;
+    previousMediaTypesKeyRef.current = selectedMediaTypesKey;
+
+    if (!mediaTypesChanged) {
+      return;
+    }
+
+    dispatch(setIndexFiles([]));
+    dispatch(setIndexMediaTypesKey(null));
+
+    if (isActive) {
+      void loadWrapper();
+    }
+  }, [dispatch, isActive, loadWrapper, selectedMediaTypesKey]);
 
   return {
     isActive,

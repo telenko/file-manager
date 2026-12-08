@@ -18,13 +18,23 @@ const { SearchFilesModule } = NativeModules;
 const EMPTY_PATHS: string[] = [];
 const EMPTY_FILE_RECORD: Record<string, DirItem> = {};
 
+const withSearchResultName = (item: DirItem, entity: SearchFile): DirItem => {
+  if (item.name.trim()) {
+    return item;
+  }
+
+  const fileName =
+    entity.fileName.trim() || entity.filePath.split(/[\\/]/).pop() || '';
+  return { ...item, name: fileName };
+};
+
 export const adaptEmbeddingItemIntoDirItem = (
   entity: SearchFile,
   fileRecord: Record<string, DirItem> = EMPTY_FILE_RECORD,
 ): DirItem | null => {
   const existingItem = fileRecord[entity.filePath];
   if (existingItem) {
-    return existingItem;
+    return withSearchResultName(existingItem, entity);
   }
 
   return null;
@@ -40,7 +50,8 @@ export const resolveSearchResultIntoDirItem = async (
   }
 
   try {
-    return await FileApi.getMetadata(entity.filePath);
+    const item = await FileApi.getMetadata(entity.filePath);
+    return withSearchResultName(item, entity);
   } catch (error) {
     console.error(
       `Failed to load metadata for search result: ${entity.filePath}`,
@@ -68,6 +79,7 @@ export const useSearchDataManager: DataManagerHookType = ({
   const selectedMediaTypes = useSelector(
     (state: RootState) => state.fileTree.selectedMediaTypes || [],
   );
+  const selectedMediaTypesKey = selectedMediaTypes.join(',');
 
   const fileRecordRef = useRef(fileRecord);
   fileRecordRef.current = fileRecord;
@@ -89,6 +101,9 @@ export const useSearchDataManager: DataManagerHookType = ({
   latestQueryRef.current = searchQuery.trim();
   const isActiveRef = useRef(isActive);
   isActiveRef.current = isActive;
+  const selectedMediaTypesKeyRef = useRef(selectedMediaTypesKey);
+  selectedMediaTypesKeyRef.current = selectedMediaTypesKey;
+  const previousMediaTypesKeyRef = useRef(selectedMediaTypesKey);
 
   // Інвалідує результати старих запитів.
   const requestIdRef = useRef(0);
@@ -109,6 +124,7 @@ export const useSearchDataManager: DataManagerHookType = ({
   const loadPage = useCallback(
     async (offset = 0, size = 50): Promise<DirItem[]> => {
       const query = latestQueryRef.current;
+      const mediaTypesKey = selectedMediaTypesKey;
 
       if (!isActiveRef.current) {
         return [];
@@ -150,7 +166,8 @@ export const useSearchDataManager: DataManagerHookType = ({
         if (
           !isActiveRef.current ||
           requestId !== requestIdRef.current ||
-          latestQueryRef.current !== query
+          latestQueryRef.current !== query ||
+          selectedMediaTypesKeyRef.current !== mediaTypesKey
         ) {
           return [];
         }
@@ -165,7 +182,8 @@ export const useSearchDataManager: DataManagerHookType = ({
         if (
           !isActiveRef.current ||
           requestId !== requestIdRef.current ||
-          latestQueryRef.current !== query
+          latestQueryRef.current !== query ||
+          selectedMediaTypesKeyRef.current !== mediaTypesKey
         ) {
           return [];
         }
@@ -180,7 +198,8 @@ export const useSearchDataManager: DataManagerHookType = ({
         if (
           isActiveRef.current &&
           requestId === requestIdRef.current &&
-          latestQueryRef.current === query
+          latestQueryRef.current === query &&
+          selectedMediaTypesKeyRef.current === mediaTypesKey
         ) {
           const message =
             err instanceof Error
@@ -192,7 +211,11 @@ export const useSearchDataManager: DataManagerHookType = ({
 
         return [];
       } finally {
-        if (isActiveRef.current && requestId === requestIdRef.current) {
+        if (
+          isActiveRef.current &&
+          requestId === requestIdRef.current &&
+          selectedMediaTypesKeyRef.current === mediaTypesKey
+        ) {
           setIsLoading(false);
         }
       }
@@ -201,6 +224,10 @@ export const useSearchDataManager: DataManagerHookType = ({
   );
 
   useEffect(() => {
+    const mediaTypesChanged =
+      previousMediaTypesKeyRef.current !== selectedMediaTypesKey;
+    previousMediaTypesKeyRef.current = selectedMediaTypesKey;
+
     if (!isActive) {
       ++requestIdRef.current;
       setIsLoading(false);
@@ -218,6 +245,12 @@ export const useSearchDataManager: DataManagerHookType = ({
       setIsLoading(false);
       setLoadingDone(false);
       setError(null);
+      return;
+    }
+
+    if (mediaTypesChanged && selectedMediaTypes.length > 0) {
+      updateItemsAndProvider([]);
+      void loadPage(0, 50);
       return;
     }
 
@@ -242,18 +275,22 @@ export const useSearchDataManager: DataManagerHookType = ({
   }, [
     isActive,
     searchQuery,
+    selectedMediaTypesKey,
     selectedMediaTypes,
     loadPage,
     updateItemsAndProvider,
   ]);
+
+  const loadPageRef = useRef(loadPage);
+  loadPageRef.current = loadPage;
 
   const load = useCallback(() => {
     if (!isActiveRef.current || !latestQueryRef.current) {
       return Promise.resolve();
     }
 
-    return loadPage(0, 50).then(() => {});
-  }, [loadPage]);
+    return loadPageRef.current(0, 50).then(() => {});
+  }, []);
 
   const loadNext = useCallback(() => {
     if (

@@ -21,8 +21,6 @@ class ImageEmbeddingIndexer(
     private val visualSession: OrtSession?
 ) : SearchIndexer {
 
-    override val mediaType: MediaType = MediaType.IMAGE
-
     override fun supports(filePath: String): Boolean {
         val ext = filePath.substringAfterLast('.', "").lowercase()
         return ext in SUPPORTED_EXTENSIONS

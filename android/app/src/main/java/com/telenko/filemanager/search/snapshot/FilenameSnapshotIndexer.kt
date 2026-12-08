@@ -10,8 +10,6 @@ import java.io.File
 
 class FilenameSnapshotIndexer : SearchIndexer {
 
-    override val mediaType: MediaType = MediaType.OTHER
-
     override fun supports(filePath: String): Boolean {
         val file = File(filePath)
         return file.isFile

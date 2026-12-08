@@ -1,13 +1,6 @@
 package com.telenko.filemanager.search.common
 
-import com.telenko.filemanager.infiniteapi.MediaType
-
 interface SearchIndexer {
-    /**
-     * Тип медіа, який обробляє цей індексатор.
-     */
-    val mediaType: MediaType
-
     /**
      * Перевіряє, чи підтримує даний індексатор конкретний файл за його розширенням або шляхом.
      */

@@ -7,6 +7,7 @@ import com.telenko.filemanager.search.common.SearchFacade
 import com.telenko.filemanager.search.common.SearchFilter
 import com.telenko.filemanager.search.common.SearchResult
 import io.objectbox.Box
+import io.objectbox.query.QueryCondition
 import io.objectbox.query.QueryBuilder
 
 class SnapshotSearchFacade(
@@ -15,7 +16,7 @@ class SnapshotSearchFacade(
 ) : SearchFacade<String> {
 
     companion object {
-        const val searchFactor: Int = 40
+        const val searchFactor: Int = 30
     }
 
     override val searchFactor: Int = Companion.searchFactor
@@ -27,39 +28,49 @@ class SnapshotSearchFacade(
         val tokens = tokenizeQuery(query)
         if (tokens.isEmpty()) return emptyList()
 
-        val qb = box.query()
-        applyFolderFilter(qb)
+        fun textMatchCondition(token: String): QueryCondition<FileTextSnapshotEntity> =
+            FileTextSnapshotEntity_.text
+                .contains(token, QueryBuilder.StringOrder.CASE_INSENSITIVE)
+                .or(
+                    FileTextSnapshotEntity_.fileName
+                        .contains(token, QueryBuilder.StringOrder.CASE_INSENSITIVE)
+                )
+
+        var queryCondition: QueryCondition<FileTextSnapshotEntity> =
+            textMatchCondition(tokens.first())
+        tokens.drop(1).forEach { token ->
+            queryCondition = queryCondition.or(textMatchCondition(token))
+        }
 
         if (filter.mediaTypes.isNotEmpty()) {
-            var mediaFilterAdded = false
-            filter.mediaTypes.forEach { mediaType ->
-                if (mediaFilterAdded) qb.or()
-                qb.equal(
-                    FileTextSnapshotEntity_.mediaType,
-                    mediaType.name,
+            var mediaTypeCondition: QueryCondition<FileTextSnapshotEntity> =
+                FileTextSnapshotEntity_.mediaType.equal(
+                    filter.mediaTypes.first().name,
                     QueryBuilder.StringOrder.CASE_SENSITIVE
                 )
-                mediaFilterAdded = true
-            }
-            qb.and()
-        }
-
-        tokens.forEachIndexed { index, token ->
-            if (index > 0) qb.or()
-            qb.contains(
-                FileTextSnapshotEntity_.text,
-                token,
-                QueryBuilder.StringOrder.CASE_INSENSITIVE
-            )
-                .or()
-                .contains(
-                    FileTextSnapshotEntity_.fileName,
-                    token,
-                    QueryBuilder.StringOrder.CASE_INSENSITIVE
+            filter.mediaTypes.drop(1).forEach { mediaType ->
+                mediaTypeCondition = mediaTypeCondition.or(
+                    FileTextSnapshotEntity_.mediaType.equal(
+                        mediaType.name,
+                        QueryBuilder.StringOrder.CASE_SENSITIVE
+                    )
                 )
+            }
+            queryCondition = queryCondition.and(mediaTypeCondition)
         }
 
-        return qb.build()
+        if (!targetFolder.isNullOrBlank()) {
+            val formattedFolder =
+                if (targetFolder.endsWith("/")) targetFolder else "$targetFolder/"
+            val folderCondition = FileTextSnapshotEntity_.filePath.startsWith(
+                formattedFolder,
+                QueryBuilder.StringOrder.CASE_SENSITIVE
+            )
+            queryCondition = queryCondition.and(folderCondition)
+        }
+
+        return box.query(queryCondition)
+            .build()
             .find()
             .map { snapshot ->
                 val textContent = "${snapshot.text} ${snapshot.fileName}"
@@ -76,18 +87,6 @@ class SnapshotSearchFacade(
             .groupBy { it.filePath }
             .map { (_, results) -> results.maxByOrNull { it.score }!! }
             .sortedByDescending { it.score }
-    }
-
-    private fun applyFolderFilter(qb: QueryBuilder<FileTextSnapshotEntity>) {
-        if (!targetFolder.isNullOrBlank()) {
-            val formattedFolder =
-                if (targetFolder.endsWith("/")) targetFolder else "$targetFolder/"
-            qb.startsWith(
-                FileTextSnapshotEntity_.filePath,
-                formattedFolder,
-                QueryBuilder.StringOrder.CASE_SENSITIVE
-            )
-        }
     }
 
     private fun tokenizeQuery(query: String): List<String> {

@@ -7,6 +7,7 @@ type FileDataState = {
   directories: Record<string, string[]>;
   videoPreviews: Record<string, string>;
   indexFiles: string[];
+  indexMediaTypesKey: string | null;
   searchFiles: string[];
   indexReady?: boolean;
 };
@@ -25,6 +26,7 @@ const initialState: FileDataState = {
   directories: {},
   videoPreviews: {},
   indexFiles: [],
+  indexMediaTypesKey: null,
   searchFiles: [],
   indexReady: false,
 };
@@ -89,6 +91,9 @@ const fileDataSlice = createSlice({
     appendIndexFiles(state, action: PayloadAction<DirItem[]>) {
       state.indexFiles.push(...addFileReferences(state, action.payload));
     },
+    setIndexMediaTypesKey(state, action: PayloadAction<string | null>) {
+      state.indexMediaTypesKey = action.payload;
+    },
     setSearchFiles(state, action: PayloadAction<DirItem[]>) {
       removeFileReferences(state, state.searchFiles);
       state.searchFiles = addFileReferences(state, action.payload);
@@ -135,6 +140,7 @@ export const {
   clearVideoPreviews,
   setIndexFiles,
   appendIndexFiles,
+  setIndexMediaTypesKey,
   setSearchFiles,
   appendSearchFiles,
   removeFiles,

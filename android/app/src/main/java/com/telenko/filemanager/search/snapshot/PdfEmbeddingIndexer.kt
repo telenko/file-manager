@@ -20,8 +20,6 @@ private const val TAG = "PdfEmbeddingIndexer"
 
 class PdfEmbeddingIndexer : SearchIndexer {
 
-    override val mediaType: MediaType = MediaType.TEXT
-
     override fun supports(filePath: String): Boolean {
         return filePath.endsWith(".pdf", ignoreCase = true)
     }
