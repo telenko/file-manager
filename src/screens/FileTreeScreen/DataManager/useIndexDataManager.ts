@@ -54,6 +54,10 @@ export const useIndexDataManager: DataManagerHookType = ({
   const indexMediaTypesKey = useSelector(
     (state: RootState) => state.fileData.indexMediaTypesKey,
   );
+  const indexRevision = useSelector(
+    (state: RootState) => state.fileData.indexRevision,
+  );
+  const previousIndexRevisionRef = useRef(indexRevision);
   const indexMediaTypesKeyRef = useRef(indexMediaTypesKey);
   indexMediaTypesKeyRef.current = indexMediaTypesKey;
   const onCompleteRef = useRef(onComplete);
@@ -103,16 +107,17 @@ export const useIndexDataManager: DataManagerHookType = ({
   }, []);
 
   // Викликаємо універсальний хук, передаючи адаптер як аргумент
-  const { load, isLoading, error, loadingDone } = usePagedLoader<IndexedFile>(
-    fetcher,
-    adaptIndexedItemIntoDirItem,
-    setItems,
-    1000,
-    5000,
-    100,
-    isActive,
-    onCompleteWrapper,
-  );
+  const { load, reload, isLoading, error, loadingDone } =
+    usePagedLoader<IndexedFile>(
+      fetcher,
+      adaptIndexedItemIntoDirItem,
+      setItems,
+      1000,
+      5000,
+      100,
+      isActive,
+      onCompleteWrapper,
+    );
 
   const loadWrapper = useCallback(async (preferCache?: boolean) => {
     if (
@@ -142,6 +147,15 @@ export const useIndexDataManager: DataManagerHookType = ({
       void loadWrapper();
     }
   }, [dispatch, isActive, loadWrapper, selectedMediaTypesKey]);
+
+  useEffect(() => {
+    if (previousIndexRevisionRef.current === indexRevision || !isActive) {
+      return;
+    }
+
+    previousIndexRevisionRef.current = indexRevision;
+    void reload();
+  }, [indexRevision, isActive, reload]);
 
   return {
     isActive,

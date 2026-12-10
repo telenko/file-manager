@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -24,7 +24,7 @@ const selectVibrate = () => {
   ReactNativeHapticFeedback.trigger('impactLight', hapticFallbackOptions);
 };
 
-const SCROLL_WAIT_TIME = 50;
+const SCROLL_WAIT_TIME = 16;
 
 export interface ScrolledDateIndicatorRef {
   setProgress: (progress: number) => void;
@@ -36,8 +36,9 @@ interface Props {
 }
 
 const HIT_SLOP_WIDTH = 30; // draggable area
-const THUMB_THIN_WIDTH = 6; // default visual width
 const THUMB_EXPANDED_WIDTH = 30; // while dragging
+const THUMB_HEIGHT = 48;
+const DRAG_ACTIVATION_DISTANCE = 10;
 const INDICATOR_WIDTH = 28;
 const DATE_BUBBLE_WIDTH = 90;
 
@@ -49,13 +50,11 @@ export const ScrolledDateIndicator = forwardRef<
   const {
     dateMs: dateStartMs,
     clamped,
-    contentHeight,
     isUserDragging,
-    layoutHeight,
     scrollY,
   } = scrollIndicator;
   const containerHeight = useSharedValue(1);
-  const containerTop = useSharedValue(0);
+  const dragStartProgress = useSharedValue(0);
 
   const [timestamp, setTimestamp] = useState<number | null>(null);
   const timeBubbleText = useMemo(() => {
@@ -73,18 +72,22 @@ export const ScrolledDateIndicator = forwardRef<
   });
   // === GESTURE ===
   const panGesture = Gesture.Pan()
+    .activeOffsetY([-DRAG_ACTIVATION_DISTANCE, DRAG_ACTIVATION_DISTANCE])
+    .onStart(e => {
+      const trackHeight = Math.max(containerHeight.value - THUMB_HEIGHT, 1);
+      dragStartProgress.value = scrollY.value - e.translationY / trackHeight;
+    })
     .onUpdate(e => {
       if (isUserDragging.value !== 1) {
         isUserDragging.value = 1;
       }
-      const calcY = e.absoluteY - containerTop.value;
-      const resolvedY = Math.min(Math.max(calcY, 0), containerHeight.value);
-      scrollY.value = resolvedY;
-      Math.min(Math.max(resolvedY, 30), containerHeight.value - 20);
-      clamped.value = Math.max(
+      const trackHeight = Math.max(containerHeight.value - THUMB_HEIGHT, 1);
+      const progress = Math.max(
         0,
-        Math.min(1, resolvedY / containerHeight.value),
+        Math.min(1, dragStartProgress.value + e.translationY / trackHeight),
       );
+      scrollY.value = progress;
+      clamped.value = progress;
     })
     .onEnd(() => {
       isUserDragging.value = withDelay(400, withTiming(0));
@@ -96,8 +99,7 @@ export const ScrolledDateIndicator = forwardRef<
       transform: [
         {
           translateY:
-            Math.min(Math.max(scrollY.value, 30), containerHeight.value - 40) -
-            24,
+            scrollY.value * Math.max(containerHeight.value - THUMB_HEIGHT, 0),
         },
       ], // center on finger
       opacity: withTiming(isUserDragging.value === 1 ? 1 : 0.5, {
@@ -144,8 +146,8 @@ export const ScrolledDateIndicator = forwardRef<
     transform: [
       {
         translateY:
-          Math.min(Math.max(scrollY.value, 30), containerHeight.value - 40) -
-          14,
+          scrollY.value * Math.max(containerHeight.value - THUMB_HEIGHT, 0) +
+          10,
       },
       {
         scale: withTiming(isUserDragging.value === 1 ? 1 : 0.8, {
@@ -153,21 +155,6 @@ export const ScrolledDateIndicator = forwardRef<
         }),
       },
     ],
-  }));
-
-  const containerRef = useRef<Animated.View>(null);
-
-  const isContainerReady = useSharedValue(false);
-
-  const prepareContainer = () => {
-    containerRef.current?.measureInWindow((x, y, width, height) => {
-      containerTop.value = y;
-      isContainerReady.value = true;
-    });
-  };
-
-  const containerStyles = useAnimatedStyle(() => ({
-    opacity: isContainerReady.value ? 1 : 0,
   }));
 
   useEffect(() => {
@@ -179,11 +166,9 @@ export const ScrolledDateIndicator = forwardRef<
   return (
     <View style={[{ position: 'absolute', top: 0, right: -10, bottom: 0 }]}>
       <Animated.View
-        ref={containerRef}
-        style={[styles.container, containerStyles]}
+        style={styles.container}
         onLayout={e => {
           containerHeight.value = e.nativeEvent.layout.height;
-          prepareContainer();
         }}>
         <Animated.View
           style={[
@@ -231,7 +216,7 @@ const styles = StyleSheet.create({
   indicator: {
     position: 'absolute',
     right: 5,
-    height: 48,
+    height: THUMB_HEIGHT,
     width: THUMB_EXPANDED_WIDTH,
     display: 'flex',
     alignItems: 'center',

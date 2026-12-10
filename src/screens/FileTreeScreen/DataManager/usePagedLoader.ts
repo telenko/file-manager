@@ -187,8 +187,18 @@ export const usePagedLoader = <TRawData>(
     backgroundDelayMs,
   ]);
 
+  const reload = useCallback(async () => {
+    generationRef.current += 1;
+    isFetchingRef.current = false;
+    setIsLoading(false);
+    setLoadingDone(false);
+    setError(null);
+    await load();
+  }, [load]);
+
   return {
     load,
+    reload,
     isLoading,
     error,
     loadingDone,

@@ -4,6 +4,7 @@ import fileDataReducer, {
   setDirectoryItems,
   setIndexFiles,
   setSearchFiles,
+  notifyIndexChanged,
 } from './fileDataSlice';
 
 const createFile = (path: string): DirItem => ({
@@ -15,6 +16,12 @@ const createFile = (path: string): DirItem => ({
 });
 
 describe('fileDataSlice', () => {
+  it('increments the index revision when the native index changes', () => {
+    const state = fileDataReducer(undefined, notifyIndexChanged());
+
+    expect(state.indexRevision).toBe(1);
+  });
+
   it('stores file data once and keeps collection paths as references', () => {
     const file = createFile('/storage/photos/image.jpg');
     let state = fileDataReducer(

@@ -107,11 +107,7 @@ const MultiSelectActions: React.FC<{
           fileManager.deleteContent(dirItemsForOperations).then(isDone => {
             if (isDone) {
               fileManager.setReloadRequired(true);
-              setSelectedPaths(
-                selectedPaths.filter(selectedPath =>
-                  dirItemsForOperations.map(d => d.path).includes(selectedPath),
-                ),
-              );
+              setSelectedPaths([]);
             }
           });
         }}

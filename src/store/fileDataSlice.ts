@@ -8,6 +8,7 @@ type FileDataState = {
   videoPreviews: Record<string, string>;
   indexFiles: string[];
   indexMediaTypesKey: string | null;
+  indexRevision: number;
   searchFiles: string[];
   indexReady?: boolean;
 };
@@ -27,6 +28,7 @@ const initialState: FileDataState = {
   videoPreviews: {},
   indexFiles: [],
   indexMediaTypesKey: null,
+  indexRevision: 0,
   searchFiles: [],
   indexReady: false,
 };
@@ -94,6 +96,9 @@ const fileDataSlice = createSlice({
     setIndexMediaTypesKey(state, action: PayloadAction<string | null>) {
       state.indexMediaTypesKey = action.payload;
     },
+    notifyIndexChanged(state) {
+      state.indexRevision += 1;
+    },
     setSearchFiles(state, action: PayloadAction<DirItem[]>) {
       removeFileReferences(state, state.searchFiles);
       state.searchFiles = addFileReferences(state, action.payload);
@@ -141,6 +146,7 @@ export const {
   setIndexFiles,
   appendIndexFiles,
   setIndexMediaTypesKey,
+  notifyIndexChanged,
   setSearchFiles,
   appendSearchFiles,
   removeFiles,

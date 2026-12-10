@@ -21,7 +21,7 @@ import { useTheme } from '../../theme';
 import { AppState, DeviceEventEmitter, NativeModules, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import type { AppDispatch } from '../../store';
-import { removeFiles } from '../../store/fileDataSlice';
+import { notifyIndexChanged, removeFiles } from '../../store/fileDataSlice';
 import { startSearchIndexProgressSync } from '../../store/searchIndexProgress';
 import {
   SafeAreaView,
@@ -49,10 +49,19 @@ export default function FileManager() {
     const { FileIndexer } = NativeModules;
     const subscription = DeviceEventEmitter.addListener(
       'onIndexingStatus',
-      (payload: { event?: string; removedPaths?: string[] }) => {
+      (payload: {
+        event?: string;
+        count?: number;
+        removedPaths?: string[];
+      }) => {
         if (payload.event === 'SCAN_REMOVE' && payload.removedPaths?.length) {
           console.log("HEAVY REMOVE", payload.removedPaths);
           dispatch(removeFiles(payload.removedPaths));
+        } else if (
+          ['SCAN_COMPLETE', 'SCAN_RESYNC'].includes(payload.event ?? '') &&
+          (payload.count ?? 0) > 0
+        ) {
+          dispatch(notifyIndexChanged());
         }
       },
     );

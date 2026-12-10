@@ -8,13 +8,13 @@ import React, {
 } from 'react';
 import Animated, {
   runOnJS,
-  useAnimatedReaction,
   useAnimatedScrollHandler,
 } from 'react-native-reanimated';
 import { RecyclerListView } from 'recyclerlistview';
 import { ScrollIndicatorContextType } from './ScrollIndicatorProvider';
 import { View } from 'react-native';
 import { ScrolledDateIndicator } from './ScrolledDateIndicator_thumb';
+import { getTimestampAtOffset } from './scrollIndicatorUtils';
 
 const AnimatedRecyclerListView =
   Animated.createAnimatedComponent(RecyclerListView);
@@ -98,9 +98,15 @@ export const ScrollableRecyclerListView = forwardRef<
         }
 
         runOnJS(saveScrollOffset)(e.contentOffset.y);
+        const maxScrollOffset = Math.max(
+          e.contentSize.height - e.layoutMeasurement.height,
+          0,
+        );
         scrollY.value =
-          (e.contentOffset.y / e.contentSize.height) *
-          e.layoutMeasurement.height;
+          maxScrollOffset > 0
+            ? Math.min(e.contentOffset.y / maxScrollOffset, 1)
+            : 0;
+        clamped.value = scrollY.value;
         contentHeight.value = e.contentSize.height;
         layoutHeight.value = e.layoutMeasurement.height;
       },
@@ -125,31 +131,29 @@ export const ScrollableRecyclerListView = forwardRef<
       );
     }, [layoutHeight, timestamps, updateIndicatorVisibility]);
 
-    useAnimatedReaction(
-      () => clamped.value,
-      clamped => {
-        if (isUserDragging.value === 1) {
-          const index = Math.floor((timestamps.length - 1) * clamped);
-          let item: number | undefined = undefined;
-          for (let i = index; i < timestamps.length; i++) {
-            const t = timestamps[i];
-            if (t !== undefined) {
-              item = t;
-              break;
-            }
-          }
-          dateMs.value = item ?? 0;
+    const scrollToOffsetPercentage = useCallback(
+      (offsetPercentage: number) => {
+        const list = ref.current;
+        if (!list) {
+          return;
         }
-      },
-      [timestamps],
-    );
 
-    const scrollToOffsetPercentage = useCallback((offsetPercentage: number) => {
-      const flashListHeight = ref?.current?.getContentDimension().height ?? 1;
-      const offset = offsetPercentage * flashListHeight;
-      scrollOffsetRef.current = offset;
-      ref?.current?.scrollToOffset(0, offset, true);
-    }, []);
+        const contentHeight = list.getContentDimension().height;
+        const maxScrollOffset = Math.max(contentHeight - layoutHeight.value, 0);
+        const progress = Math.max(0, Math.min(1, offsetPercentage));
+        const offset = progress * maxScrollOffset;
+        scrollOffsetRef.current = offset;
+
+        dateMs.value =
+          getTimestampAtOffset(
+            timestamps,
+            index => list.getLayout(index)?.y,
+            offset,
+          ) ?? 0;
+        list.scrollToOffset(0, offset, false);
+      },
+      [dateMs, layoutHeight, timestamps],
+    );
 
     const handleScrollViewLayout = useCallback(
       (e: any) => {

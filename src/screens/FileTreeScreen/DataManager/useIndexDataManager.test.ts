@@ -45,6 +45,7 @@ const initialState = {
     videoPreviews: {},
     indexFiles: [],
     indexMediaTypesKey: 'IMAGE',
+    indexRevision: 0,
     searchFiles: [],
     indexReady: true,
   },
@@ -57,6 +58,19 @@ const IndexHookHarness = () => {
     source: 'search',
     isActive: true,
   });
+  return null;
+};
+
+const AutoLoadingIndexHookHarness = () => {
+  const manager = useIndexDataManager({
+    route: '',
+    mode: 'tree',
+    source: 'search',
+    isActive: true,
+  });
+  React.useEffect(() => {
+    void manager.load();
+  }, [manager.load]);
   return null;
 };
 
@@ -111,6 +125,61 @@ describe('useIndexDataManager media filters', () => {
 
     act(() => {
       renderer.unmount();
+    });
+  });
+
+  it('reloads indexed files when the native index changes', async () => {
+    let resolveInitialFetch!: (items: IndexedFile[]) => void;
+    getFilesPaged
+      .mockReset()
+      .mockImplementationOnce(
+        () =>
+          new Promise<IndexedFile[]>(resolve => {
+            resolveInitialFetch = resolve;
+          }),
+      )
+      .mockResolvedValueOnce([videoFile]);
+
+    let renderer: ReturnType<typeof create>;
+    await act(async () => {
+      renderer = create(React.createElement(AutoLoadingIndexHookHarness));
+      await Promise.resolve();
+    });
+
+    expect(getFilesPaged).toHaveBeenCalledTimes(1);
+    dispatchMock.mockClear();
+
+    await act(async () => {
+      mockState = {
+        ...mockState,
+        fileData: {
+          ...mockState.fileData,
+          indexRevision: 1,
+        },
+      };
+      renderer.update(React.createElement(AutoLoadingIndexHookHarness));
+      await Promise.resolve();
+    });
+
+    expect(getFilesPaged).toHaveBeenCalledTimes(2);
+    expect(getFilesPaged).toHaveBeenCalledWith(['IMAGE'], 0, 1000);
+    expect(dispatchMock).toHaveBeenCalledWith({
+      type: 'fileData/setIndexFiles',
+      payload: [expect.objectContaining({ path: videoFile.filePath })],
+    });
+
+    await act(async () => {
+      resolveInitialFetch([{ ...videoFile, filePath: '/storage/stale.jpg' }]);
+      await Promise.resolve();
+    });
+
+    expect(dispatchMock).not.toHaveBeenCalledWith({
+      type: 'fileData/setIndexFiles',
+      payload: [expect.objectContaining({ path: '/storage/stale.jpg' })],
+    });
+
+    act(() => {
+      renderer!.unmount();
     });
   });
 });

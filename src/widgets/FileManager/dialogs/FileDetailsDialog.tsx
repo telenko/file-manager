@@ -30,6 +30,11 @@ const styles = StyleSheet.create({
   },
 });
 
+const extractFileNameFromPath = (path: string) => {
+  const parts = path.split(/[\\/]/);
+  return parts[parts.length - 1];
+}
+
 const FileDetailsDialog: React.FC = () => {
   const theme = useTheme();
   const fileManager = useFileManager();
@@ -70,10 +75,16 @@ const FileDetailsDialog: React.FC = () => {
   const hideDialog = () => fileManager.setFileDetails(null);
 
   const details = [
-    { label: t('fileName'), value: fileManager.fileDetails.name },
+    { label: t('fileName'), value: extractFileNameFromPath(fileManager.fileDetails.path) },
     {
       label: t('filePath'),
       value: fileManager.fileDetails.path,
+      styles: {
+        backgroundColor: theme.linkOverlayColor,
+        padding: 9,
+        borderRadius: 4,
+        color: theme.linkTextColor,
+      },
     },
     {
       label: t('fileLastChange'),
@@ -111,6 +122,7 @@ const FileDetailsDialog: React.FC = () => {
                     style={[
                       styles.text,
                       { fontFamily: theme.mediumText, flex: 2 },
+                      detail.styles,
                     ]}>
                     {detail.value || '-'}
                   </Text>

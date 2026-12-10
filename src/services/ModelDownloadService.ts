@@ -21,7 +21,11 @@ const getModelDirectory = (): string => {
       .replace(/\/$/, '');
   }
 
-  return `${RNFS.CachesDirectoryPath.replace(/\/$/, '')}/file-manager-models`;
+  const baseDirectory =
+    Platform.OS === 'android'
+      ? RNFS.DocumentDirectoryPath
+      : RNFS.CachesDirectoryPath;
+  return `${baseDirectory.replace(/\/$/, '')}/file-manager-models`;
 };
 
 const modelFilePath = (directory: string, fileName: string): string =>

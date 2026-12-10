@@ -27,6 +27,8 @@ const shared = {
     GRID_HEIGHT: 110,
     LIST_HEIGHT: 70,
   },
+  linkOverlayColor: 'rgba(205, 233, 255, 0.76)',
+  linkTextColor: 'rgb(87, 87, 87)',
 };
 
 const lightTheme = {
