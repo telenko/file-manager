@@ -103,10 +103,93 @@ const generateContentUri = (filePath: string) => {
   return `content://${filePath}`;
 };
 
+type FileSystemChanges = {
+  addedPaths: Set<string>;
+  removedPaths: Set<string>;
+};
+
+const INDEX_CHANGE_BATCH_SIZE = 250;
+
+const createFileSystemChanges = (): FileSystemChanges => ({
+  addedPaths: new Set<string>(),
+  removedPaths: new Set<string>(),
+});
+
+const chunkPaths = (paths: string[]) => {
+  const chunks: string[][] = [];
+  for (let index = 0; index < paths.length; index += INDEX_CHANGE_BATCH_SIZE) {
+    chunks.push(paths.slice(index, index + INDEX_CHANGE_BATCH_SIZE));
+  }
+  return chunks;
+};
+
+const publishFileSystemChanges = async (changes: FileSystemChanges) => {
+  if (
+    Platform.OS !== 'android' ||
+    (changes.addedPaths.size === 0 && changes.removedPaths.size === 0)
+  ) {
+    return;
+  }
+
+  const fileIndexer = NativeModules.FileIndexer;
+  if (typeof fileIndexer?.notifyFileSystemChanges !== 'function') {
+    throw new Error('File indexer change notification is unavailable');
+  }
+
+  const addedChunks = chunkPaths(Array.from(changes.addedPaths));
+  const removedChunks = chunkPaths(Array.from(changes.removedPaths));
+  const chunkCount = Math.max(addedChunks.length, removedChunks.length);
+  let notificationError: unknown;
+  let notificationFailed = false;
+  for (let index = 0; index < chunkCount; index++) {
+    try {
+      await fileIndexer.notifyFileSystemChanges(
+        addedChunks[index] ?? [],
+        removedChunks[index] ?? [],
+      );
+    } catch (error) {
+      if (!notificationFailed) {
+        notificationError = error;
+        notificationFailed = true;
+      }
+    }
+  }
+  if (notificationFailed) {
+    throw notificationError ?? new Error('Native index reconciliation failed');
+  }
+};
+
+const withFileSystemChanges = async <T>(
+  operation: (changes: FileSystemChanges) => Promise<T>,
+): Promise<T> => {
+  const changes = createFileSystemChanges();
+  let outcome: { success: true; value: T } | { success: false; error: unknown };
+
+  try {
+    outcome = { success: true, value: await operation(changes) };
+  } catch (error) {
+    outcome = { success: false, error };
+  }
+
+  void publishFileSystemChanges(changes).catch(error => {
+    console.error(
+      'Failed to notify the native index of filesystem changes',
+      error,
+    );
+  });
+
+  if (!outcome.success) {
+    throw outcome.error;
+  }
+
+  return outcome.value;
+};
+
 const copyRecursive = async (
   source: string,
   destination: string,
   injectCopyNIfConflict: boolean,
+  changes: FileSystemChanges,
 ) => {
   const stats = await RnfsQueued.stat(source);
   if (stats.isDirectory()) {
@@ -121,6 +204,9 @@ const copyRecursive = async (
     }
     await RnfsQueued.mkdir(destination);
     const items = await RnfsQueued.readDir(source);
+    if (items.length === 0) {
+      changes.addedPaths.add(destination);
+    }
 
     for (const item of items) {
       const itemSourcePath = `${source}/${item.name}`;
@@ -130,6 +216,7 @@ const copyRecursive = async (
         itemSourcePath,
         itemDestinationPath,
         injectCopyNIfConflict,
+        changes,
       );
     }
   } else {
@@ -143,12 +230,14 @@ const copyRecursive = async (
       }
     }
     await RnfsQueued.copyFile(source, destination);
+    changes.addedPaths.add(destination);
   }
 };
 const moveRecursive = async (
   source: string,
   destination: string,
   injectCopyNIfConflict: boolean,
+  changes: FileSystemChanges,
 ) => {
   const stats = await RnfsQueued.stat(source);
   if (stats.isDirectory()) {
@@ -176,10 +265,15 @@ const moveRecursive = async (
         itemSourcePath,
         itemDestinationPath,
         injectCopyNIfConflict,
+        changes,
       );
     }
     // Remove the original directory after moving all its contents
     await RnfsQueued.unlink(source);
+    if (items.length === 0) {
+      changes.removedPaths.add(source);
+      changes.addedPaths.add(destination);
+    }
   } else {
     if (await RnfsQueued.exists(destination)) {
       if (injectCopyNIfConflict) {
@@ -195,14 +289,68 @@ const moveRecursive = async (
       }
     }
     await RnfsQueued.moveFile(source, destination);
+    changes.removedPaths.add(source);
+    changes.addedPaths.add(destination);
   }
 };
+
+const copyFileOrDirectory = async (
+  source: string,
+  destination: string,
+  injectCopyNIfConflict: boolean,
+  changes: FileSystemChanges,
+) => {
+  const destStats = await RnfsQueued.stat(destination);
+  const fileName = source.split('/').pop();
+  const fileDest = destStats.isDirectory()
+    ? `${destination}/${fileName}`
+    : destination;
+
+  await copyRecursive(source, fileDest, injectCopyNIfConflict, changes);
+};
+
+const moveFileOrDirectory = async (
+  source: string,
+  destination: string,
+  injectCopyNIfConflict: boolean,
+  changes: FileSystemChanges,
+) => {
+  const isDestDirectory = await (async () => {
+    try {
+      const destStats = await RnfsQueued.stat(destination);
+      return destStats.isDirectory();
+    } catch {
+      return false;
+    }
+  })();
+
+  const fileName = source.split('/').pop();
+  const fileDest = isDestDirectory ? `${destination}/${fileName}` : destination;
+  await moveRecursive(source, fileDest, injectCopyNIfConflict, changes);
+};
+
+const deleteItemFromFileSystem = async (item: DirItem) => {
+  await RnfsQueued.unlink(item.path);
+};
+
+const settleBatch = <T>(results: PromiseSettledResult<T>[]) => {
+  const failed = results.find(
+    (result): result is PromiseRejectedResult => result.status === 'rejected',
+  );
+  if (failed) {
+    throw failed.reason;
+  }
+  return results.map(result =>
+    result.status === 'fulfilled' ? result.value : undefined,
+  );
+};
+
 const deleteItem = async (item: DirItem) => {
   try {
-    await RnfsQueued.unlink(item.path);
-    if (Platform.OS === 'android') {
-      await NativeModules.FileIndexer.forceRemoveIndex([item.path]);
-    }
+    await withFileSystemChanges(async changes => {
+      await deleteItemFromFileSystem(item);
+      changes.removedPaths.add(item.path);
+    });
   } catch (e) {
     throw new FileManagerError(i18n.t('deleteFailed'), ErrorType.FILE_API, e);
   }
@@ -348,7 +496,10 @@ export const FileApi = {
       if (await RnfsQueued.exists(path)) {
         throw new Error('Folder or file with such name already exists');
       }
-      return RnfsQueued.mkdir(path);
+      await withFileSystemChanges(async changes => {
+        await RnfsQueued.mkdir(path);
+        changes.addedPaths.add(path);
+      });
     } catch (e) {
       throw new FileManagerError(
         i18n.t('createFolderFailed'),
@@ -362,13 +513,14 @@ export const FileApi = {
     destination: string,
     injectCopyNIfConflict: boolean = false,
   ) => {
-    const destStats = await RnfsQueued.stat(destination);
-    const fileName = source.split('/').pop();
-    let fileDest = destStats.isDirectory()
-      ? `${destination}/${fileName}`
-      : destination;
-
-    return copyRecursive(source, fileDest, injectCopyNIfConflict);
+    return withFileSystemChanges(changes =>
+      copyFileOrDirectory(
+        source,
+        destination,
+        injectCopyNIfConflict,
+        changes,
+      ),
+    );
   },
 
   _validateItemSizesToDest: async (sources: string[], destination: string) => {
@@ -402,15 +554,19 @@ export const FileApi = {
   ) => {
     await FileApi._validateItemSizesToDest(sources, destination);
     try {
-      return Promise.all(
-        sources.map(source =>
-          FileApi._copyFileOrDirectory(
-            source,
-            destination,
-            injectCopyNIfConflict,
+      return await withFileSystemChanges(async changes => {
+        const results = await Promise.allSettled(
+          sources.map(source =>
+            copyFileOrDirectory(
+              source,
+              destination,
+              injectCopyNIfConflict,
+              changes,
+            ),
           ),
-        ),
-      );
+        );
+        return settleBatch(results);
+      });
     } catch (e) {
       throw new FileManagerError(
         i18n.t('copyBatchFailed'),
@@ -425,19 +581,14 @@ export const FileApi = {
     destination: string,
     injectCopyNIfConflict: boolean = false,
   ) => {
-    const isDestDirectory = await (async () => {
-      try {
-        const destStats = await RnfsQueued.stat(destination);
-        return destStats.isDirectory();
-      } catch {
-        return false;
-      }
-    })();
-
-    const fileName = source.split('/').pop();
-    let fileDest = isDestDirectory ? `${destination}/${fileName}` : destination;
-
-    return moveRecursive(source, fileDest, injectCopyNIfConflict);
+    return withFileSystemChanges(changes =>
+      moveFileOrDirectory(
+        source,
+        destination,
+        injectCopyNIfConflict,
+        changes,
+      ),
+    );
   },
 
   moveFilesOrDirectoriesBatched: async (
@@ -446,15 +597,19 @@ export const FileApi = {
     injectCopyNIfConflict: boolean = false,
   ) => {
     try {
-      return Promise.all(
-        sources.map(source =>
-          FileApi.moveFileOrDirectory(
-            source,
-            destination,
-            injectCopyNIfConflict,
+      return await withFileSystemChanges(async changes => {
+        const results = await Promise.allSettled(
+          sources.map(source =>
+            moveFileOrDirectory(
+              source,
+              destination,
+              injectCopyNIfConflict,
+              changes,
+            ),
           ),
-        ),
-      );
+        );
+        return settleBatch(results);
+      });
     } catch (e) {
       throw new FileManagerError(
         i18n.t('moveBatchFailed'),
@@ -484,7 +639,15 @@ export const FileApi = {
   deleteItem,
   deleteItemsBatched: async (items: DirItem[]) => {
     try {
-      return Promise.all(items.map(FileApi.deleteItem));
+      return await withFileSystemChanges(async changes => {
+        const results = await Promise.allSettled(
+          items.map(async item => {
+            await deleteItemFromFileSystem(item);
+            changes.removedPaths.add(item.path);
+          }),
+        );
+        return settleBatch(results);
+      });
     } catch (e) {
       throw new FileManagerError(i18n.t('deleteFailed'), ErrorType.FILE_API, e);
     }

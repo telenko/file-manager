@@ -123,6 +123,15 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
   layoutItemsRef.current = dataManager.layoutItems;
 
   const { dirItems, layoutItems } = dataManager;
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const refreshList = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await (dataManager.refresh ?? dataManager.load)();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [dataManager.load, dataManager.refresh]);
   const isOperational = ['copy', 'move'].includes(routeMetadatas.mode || '');
   const showScrollOverlay = Boolean(targetScrollPath) && !hasScrolledToTarget;
 
@@ -369,8 +378,8 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             }}
             refreshControl={
               <RefreshControl
-                refreshing={dataManager.isLoading}
-                onRefresh={dataManager.load}
+                refreshing={isRefreshing}
+                onRefresh={refreshList}
               />
             }>
             {dataManager.loadingDone ? (
@@ -385,8 +394,8 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             layoutProvider={layoutProvider}
             rowRenderer={rowRenderer}
             listStyle={listStyle}
-            dirLoading={dataManager.isLoading}
-            reloadDir={dataManager.load}
+            isRefreshing={isRefreshing}
+            onRefresh={refreshList}
             timestamps={timestamps}
             scrollIndicator={scrollIndicator}
             loadNext={dataManager.loadNext}

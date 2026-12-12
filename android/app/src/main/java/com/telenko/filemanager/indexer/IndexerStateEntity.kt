@@ -7,6 +7,6 @@ import io.objectbox.annotation.Id
 data class IndexerStateEntity(
     @Id var id: Long = 0, // В ObjectBox краще за замовчуванням ставити 0, щоб ORM сам виділяв ID
     var mediaLastModifiedDate: Long = 0L,
-    var documentLastModifiedDate: Long = 0L,
+    var mediaLastAddedDate: Long = 0L,
     var isFirstScanCompleted: Boolean = false
 )

@@ -61,9 +61,6 @@ export const usePagedLoader = <TRawData>(
     setLoadingDone(false);
 
     try {
-      console.log(
-        `[PagedLoader] Завантаження першої порції: ${initialLoadSize}`,
-      );
       const initialRawFiles = await fetchFunction(0, initialLoadSize);
       if (!isActiveRef.current || generation !== generationRef.current) {
         return;
@@ -114,9 +111,6 @@ export const usePagedLoader = <TRawData>(
               break;
             }
 
-            console.log(
-              `[PagedLoader] Фонове довантаження offset: ${currentOffset}, limit: ${backgroundPageSize}`,
-            );
             const batchRawFiles = await fetchFunction(
               currentOffset,
               backgroundPageSize,
@@ -151,9 +145,10 @@ export const usePagedLoader = <TRawData>(
             generation === generationRef.current
           ) {
             flushBackgroundItems();
-            console.error(
-              '[PagedLoader] Помилка у фоновому циклі завантаження:',
-              bgErr,
+            setError(
+              bgErr instanceof Error
+                ? bgErr
+                : new Error('Background index loading failed'),
             );
             notifyComplete();
           }
@@ -175,7 +170,6 @@ export const usePagedLoader = <TRawData>(
       setError(err instanceof Error ? err : new Error('Index loading failed'));
       setIsLoading(false);
       isFetchingRef.current = false;
-      console.error('[PagedLoader] Помилка load:', err);
     }
   }, [
     isActive,

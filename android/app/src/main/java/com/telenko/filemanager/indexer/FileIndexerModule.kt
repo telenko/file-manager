@@ -7,23 +7,27 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.modules.core.DeviceEventManagerModule
-import com.telenko.filemanager.indexer.FileIndexEntity
 import com.telenko.filemanager.indexer.FileIndexerFacade
 import com.telenko.filemanager.indexer.IndexerEvent
 import com.telenko.filemanager.indexer.IndexerStateEntity
 import com.telenko.filemanager.infiniteapi.MediaType
 import io.objectbox.Box
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class FileIndexerModule(
     private val reactContext: ReactApplicationContext,
-    private val fileIndexBox: Box<FileIndexEntity>,
     private val stateBox: Box<IndexerStateEntity>
 ) : ReactContextBaseJavaModule(reactContext) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun getName(): String = "FileIndexer"
 
     private val indexerFacade by lazy {
-        FileIndexerFacade.getInstance(reactContext, fileIndexBox, stateBox)
+        FileIndexerFacade.getInstance(reactContext, stateBox)
     }
 
     @ReactMethod
@@ -32,29 +36,35 @@ class FileIndexerModule(
     }
 
     @ReactMethod
-    fun forceRemoveIndex(paths: ReadableArray, promise: Promise) {
-        if (paths.size() == 0) {
-            promise.reject("INVALID_PATH", "At least one path is required")
-            return
-        }
-        val parsedPaths = (0 until paths.size()).map { index ->
-            paths.getString(index)
-        }
-        if (parsedPaths.any { it.isNullOrBlank() }) {
-            promise.reject("INVALID_PATH", "Paths must contain non-empty strings")
+    fun notifyFileSystemChanges(
+        newPaths: ReadableArray,
+        removedPaths: ReadableArray,
+        promise: Promise
+    ) {
+        if (newPaths.size() > MAX_CHANGE_PATHS || removedPaths.size() > MAX_CHANGE_PATHS) {
+            promise.reject("TOO_MANY_PATHS", "At most $MAX_CHANGE_PATHS paths are allowed per list")
             return
         }
 
-        indexerFacade.forceRemoveIndex(
-            parsedPaths.filterNotNull(),
-            onEvent = { event ->
-                sendIndexerEvent(event)
+        val parsedNewPaths = parsePaths(newPaths)
+        val parsedRemovedPaths = parsePaths(removedPaths)
+        if (parsedNewPaths == null || parsedRemovedPaths == null) {
+            promise.reject("INVALID_PATH", "Paths must contain non-empty strings")
+            return
+        }
+        if (parsedNewPaths.isEmpty() && parsedRemovedPaths.isEmpty()) {
+            promise.resolve(null)
+            return
+        }
+
+        scope.launch {
+            try {
+                indexerFacade.reactBridgeProvider.onEvent(parsedNewPaths, parsedRemovedPaths)
                 promise.resolve(null)
-            },
-            onError = { error ->
-                promise.reject("REMOVE_INDEX_ERROR", error)
+            } catch (error: Exception) {
+                promise.reject("INDEX_SYNC_ERROR", error)
             }
-        )
+        }
     }
 
     @ReactMethod
@@ -72,14 +82,16 @@ class FileIndexerModule(
             return
         }
 
-        indexerFacade.verifyFilesExist(
-            parsedPaths.filterNotNull(),
-            onEvent = ::sendIndexerEvent,
-            onComplete = { _, _ -> promise.resolve(null) },
-            onError = { error ->
+        scope.launch {
+            try {
+                indexerFacade.garbageCollectorProvider.verifyFilesExists(
+                    parsedPaths.filterNotNull()
+                )
+                promise.resolve(null)
+            } catch (error: Exception) {
                 promise.reject("VERIFY_FILES_ERROR", error)
             }
-        )
+        }
     }
 
     @ReactMethod
@@ -106,6 +118,7 @@ class FileIndexerModule(
                     putString("filePath", file.filePath)
                     putDouble("lastModified", file.lastModified.toDouble())
                     putString("mediaType", file.mediaType.name)
+                    putDouble("fileSize", file.fileSize.toDouble())
                 }
                 array.pushMap(map)
             }
@@ -131,5 +144,20 @@ class FileIndexerModule(
             }
         }
         sendEvent("onIndexingStatus", params)
+    }
+
+    private fun parsePaths(paths: ReadableArray): List<String>? {
+        val parsedPaths = (0 until paths.size()).map { index ->
+            paths.getString(index)
+        }
+        return if (parsedPaths.any { it.isNullOrBlank() }) {
+            null
+        } else {
+            parsedPaths.filterNotNull()
+        }
+    }
+
+    private companion object {
+        const val MAX_CHANGE_PATHS = 250
     }
 }

@@ -11,13 +11,11 @@ import io.objectbox.Box
 class FileIndexerPackage : ReactPackage {
 
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
-        // Отримуємо BoxStore через get(reactContext) і витягуємо потрібний Box
         val store = ObjectBoxStore.get(reactContext)
-        val fileIndexBox = store.boxFor(FileIndexEntity::class.java)
-        val stateBox: Box<IndexerStateEntity> = store.boxFor(IndexerStateEntity::class.java) // 👈 Отримуємо Box для стану
+        val stateBox: Box<IndexerStateEntity> = store.boxFor(IndexerStateEntity::class.java)
         
         return listOf(
-            FileIndexerModule(reactContext, fileIndexBox, stateBox)
+            FileIndexerModule(reactContext, stateBox)
         )
     }
 

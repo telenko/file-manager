@@ -1,109 +1,98 @@
 package com.telenko.filemanager.indexer
 
 import android.content.Context
-import android.os.FileObserver
-import com.telenko.filemanager.infiniteapi.MediaTypeResolver
+import com.telenko.filemanager.indexer.providers.FileIndexEventDispatcher
+import com.telenko.filemanager.indexer.providers.FileIndexProviderEvent
+import com.telenko.filemanager.indexer.providers.directory.DirectoryObserverProvider
+import com.telenko.filemanager.indexer.providers.garbagecollector.GarbageCollectorProvider
+import com.telenko.filemanager.indexer.providers.media.MediaApiProvider
+import com.telenko.filemanager.indexer.providers.react.ReactBridgeProvider
+import com.telenko.filemanager.indexer.providers.scanner.ScannerWorkerProvider
 import io.objectbox.Box
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.io.File
-import android.util.Log
-
+import kotlinx.coroutines.withContext
 
 class LiveIndexManager(
-    private val context: Context,
-    private val fileIndexBox: Box<FileIndexEntity>,
-    private val mediaStoreImporter: MediaStoreImporter
+    context: Context,
+    stateBox: Box<IndexerStateEntity>,
+    private val indexMediator: IndexMediator
 ) {
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val fileSystemScanner = FileSystemScanner()
 
-    private val scope = CoroutineScope(Dispatchers.IO)
-    private var mediaDebounceJob: Job? = null
-    private var mediaObserver: MediaContentObserver? = null
-    private val documentObservers = mutableListOf<DocumentFileObserver>()
+    val reactBridgeProvider = ReactBridgeProvider()
+    val garbageCollectorProvider = GarbageCollectorProvider()
 
-    fun startListening(onEvent: ((IndexerEvent) -> Unit)? = null) {
-        // Реєстрація у фоновому потоці IO
-        scope.launch(Dispatchers.IO) {
-            // 1. Старт спостерігача MediaStore
-            mediaObserver = MediaContentObserver(context) { _ ->
-                Log.d("MediaStoreImporter", "detected a change in media")
-                mediaDebounceJob?.cancel()
-                mediaDebounceJob = scope.launch(Dispatchers.IO) {
-                    delay(2000)
-                    // Імпортуємо лише нові файли, які з'явилися після збереженої дати
-                    val importedCount = mediaStoreImporter.importMedia(isFirstScan = false)
-                    if (importedCount > 0) {
-                        onEvent?.invoke(IndexerEvent("SCAN_RESYNC", count = importedCount))
-                    }
-                }
+    private val directoryObserverProvider = DirectoryObserverProvider(appContext)
+    private val mediaApiProvider = MediaApiProvider(appContext, stateBox)
+    private val scannerWorkerProvider = ScannerWorkerProvider(appContext, fileSystemScanner)
+    private var scanScheduled = false
+
+    private val dispatcher = FileIndexEventDispatcher(::onProviderEvent)
+
+    init {
+        listOf(
+            reactBridgeProvider,
+            garbageCollectorProvider,
+            directoryObserverProvider,
+            mediaApiProvider,
+            scannerWorkerProvider
+        ).forEach { it.setEventDispatcher(dispatcher) }
+    }
+
+    fun startListening() {
+        directoryObserverProvider.start()
+        mediaApiProvider.start()
+        if (!scanScheduled) {
+            scope.launch {
+                indexMediator.removeIgnoredPaths()
             }
-            mediaObserver?.register()
-
-            // 2. Старт спостерігачів для директорій документів
-            val documentDirs = listOf(
-                File("/storage/emulated/0/Download"),
-                File("/storage/emulated/0/Documents")
-            )
-
-            documentDirs.forEach { dir ->
-                if (dir.exists()) {
-                    val observer = DocumentFileObserver(dir) { event, filePath ->
-                        val fileEvent = event and FileObserver.ALL_EVENTS
-                        val isRemoval = fileEvent == FileObserver.DELETE ||
-                            fileEvent == FileObserver.MOVED_FROM
-                        val indexed = handleDocumentEvent(event, filePath, onEvent)
-                        if (!isRemoval && indexed) {
-                            onEvent?.invoke(IndexerEvent("SCAN_RESYNC", count = 1))
-                        }
-                    }
-                    observer.start()
-                    documentObservers.add(observer)
-                }
-            }
+            scannerWorkerProvider.start()
+            scanScheduled = true
         }
     }
 
     fun stopListening() {
-        mediaDebounceJob?.cancel()
-        mediaDebounceJob = null
-        mediaObserver?.unregister()
-        mediaObserver = null
-        documentObservers.forEach { it.stop() }
-        documentObservers.clear()
+        directoryObserverProvider.stop()
+        mediaApiProvider.stop()
     }
 
-    private fun handleDocumentEvent(
-        event: Int,
-        filePath: String,
-        onEvent: ((IndexerEvent) -> Unit)?
-    ): Boolean {
-        val file = File(filePath)
-        
-        when (event and FileObserver.ALL_EVENTS) {
-            FileObserver.CREATE, FileObserver.MODIFY, FileObserver.MOVED_TO -> {
-                if (file.isFile && MediaTypeResolver.isDocument(file)) {
-                    val entity = FileIndexEntity(
-                        filePath = file.absolutePath,
-                        fileName = file.name,
-                        mediaType = MediaTypeResolver.resolve(file),
-                        lastModified = file.lastModified(),
-                        fileSize = file.length(),
-                        parentPath = file.parent ?: ""
-                    )
-                    fileIndexBox.put(entity) // Завдяки @Unique оновиться або створиться
-                    return true
+    suspend fun scanFileSystem(
+        onProgress: suspend (processedCount: Long, changedCount: Long) -> Unit
+    ): Long = scannerWorkerProvider.scanFileSystem(onProgress)
+
+    private suspend fun onProviderEvent(event: FileIndexProviderEvent): IndexMutationResult =
+        withContext(Dispatchers.IO) {
+            var totalChanged = 0
+            var removedPaths = emptyList<String>()
+
+            if (event.removedPaths.isNotEmpty()) {
+                val removal = indexMediator.applyChanges(
+                    candidates = emptyList(),
+                    removedPaths = event.removedPaths
+                )
+                removedPaths = removal.removedPaths
+            }
+
+            if (event.newPaths.isNotEmpty()) {
+                fileSystemScanner.scanPaths(event.newPaths) { candidates ->
+                    val result = indexMediator.upsertCandidates(candidates)
+                    totalChanged += result.changedCount
+                    result.changedCount.toLong()
                 }
             }
-            FileObserver.DELETE, FileObserver.MOVED_FROM -> {
-                onEvent?.invoke(
-                    IndexerEvent("SCAN_REMOVE", removedPaths = listOf(filePath))
-                )
-            }
-        }
-        return false
-    }
 
+            if (event.candidates.isNotEmpty()) {
+                totalChanged += indexMediator.upsertCandidates(event.candidates).changedCount
+            }
+
+            IndexMutationResult(
+                changedCount = totalChanged,
+                removedPaths = removedPaths
+            )
+        }
 }

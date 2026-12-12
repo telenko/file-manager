@@ -3,6 +3,7 @@ import { FileGuiHelper, getRouteDirectory } from './FileGuiHelper';
 import { DirItem, FileApi, StorageItem } from '../../services/FileApi';
 import { NavigationProp } from '@react-navigation/native';
 import { FileManagerNavigation } from '../../common/types/navigation';
+import { getGlobalExceptionHandler } from '../../common/components/ExceptionHandler';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState, store } from '../../store';
 import {
@@ -18,8 +19,10 @@ import {
   setLayout,
   toggleSort,
 } from '../../store/fileManagerSlice';
+import { removeFiles } from '../../store/fileDataSlice';
 import { useSnackbar } from 'react-native-paper-snackbar-stack';
 import { useTranslation } from 'react-i18next';
+import { useDeleteConfirmation } from './dialogs/DeleteConfirmationDialog';
 
 export type FileLongOperationType = {
   message: string;
@@ -62,6 +65,7 @@ export type FileManagerContextType = {
     destination: string,
     injectIfConflict: boolean,
   ) => Promise<void>;
+  deleteContent: (items: DirItem[]) => Promise<boolean>;
 
   showFileDetails: (dirItem: DirItem) => void;
   setFileDetails: (v: DirItem | null) => void;
@@ -74,6 +78,7 @@ export const useFileManager = (): FileManagerContextType => {
   const dispatch = useDispatch<AppDispatch>();
   const { enqueueSnackbar } = useSnackbar();
   const { t } = useTranslation();
+  const confirmDelete = useDeleteConfirmation();
   const state = useSelector((root: RootState) => root.fileManager);
   const roots = useMemo(() => state.roots, [state.roots]);
 
@@ -156,33 +161,51 @@ export const useFileManager = (): FileManagerContextType => {
   );
   const deleteContent = useCallback(
     async (items: DirItem[]) => {
-      let deleteInitiated = false;
+      const confirmed = await confirmDelete(items.length);
+      if (!confirmed) {
+        return false;
+      }
+
+      const showLongOperation =
+        items.length > 1 || items.some(item => item.isDirectory);
+      if (showLongOperation) {
+        dispatch(setLongOperation({ message: t('deleteInProgress') }));
+      }
+
       try {
-        const result = await FileGuiHelper.deleteContent(items, () => {
-          deleteInitiated = true;
-          dispatch(setLongOperation({ message: t('deleteInProgress') }));
-        });
-        if (result) {
-          if (
-            deleteInitiated &&
-            !store.getState().fileManager.longOperation?.hidden
-          ) {
-            enqueueSnackbar({
-              variant: 'success',
-              message: t('deleteIsDone'),
-              duration: 4000,
-            });
-          }
-          await refreshRoots();
+        await FileApi.deleteItemsBatched(items);
+        dispatch(removeFiles(items.map(item => item.path)));
+        if (!store.getState().fileManager.longOperation?.hidden) {
+          enqueueSnackbar({
+            variant: 'success',
+            message: t('deleteIsDone'),
+            duration: 4000,
+          });
         }
-        return result;
+        void refreshRoots().catch(error => {
+          console.error(
+            'Failed to refresh storage roots after deletion',
+            error,
+          );
+        });
+        return true;
+      } catch (error) {
+        const normalizedError =
+          error instanceof Error ? error : new Error(String(error));
+        const exceptionHandler = getGlobalExceptionHandler();
+        if (exceptionHandler) {
+          exceptionHandler.handleError(normalizedError);
+        } else {
+          console.error('Failed to delete selected files', normalizedError);
+        }
+        return false;
       } finally {
-        if (deleteInitiated) {
+        if (showLongOperation) {
           dispatch(setLongOperation(null));
         }
       }
     },
-    [dispatch, enqueueSnackbar, refreshRoots, t],
+    [confirmDelete, dispatch, enqueueSnackbar, refreshRoots, t],
   );
 
   return {

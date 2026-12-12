@@ -12,6 +12,7 @@ import FileDetailsDialog from './dialogs/FileDetailsDialog';
 import DefaultFolderActions from './actions/DefaultFolderActions';
 import AppHeader from '../../common/components/AppHeader';
 import LongOperationDialog from './dialogs/LongOperationDialog';
+import DeleteConfirmationDialog from './dialogs/DeleteConfirmationDialog';
 import { ActivityIndicator } from 'react-native-paper';
 import { useFsRoots } from './useFsRoots';
 import { useLayout, useSort } from './settings';
@@ -54,12 +55,14 @@ export default function FileManager() {
         count?: number;
         removedPaths?: string[];
       }) => {
-        if (payload.event === 'SCAN_REMOVE' && payload.removedPaths?.length) {
-          console.log("HEAVY REMOVE", payload.removedPaths);
+        if (payload.removedPaths?.length) {
           dispatch(removeFiles(payload.removedPaths));
-        } else if (
-          ['SCAN_COMPLETE', 'SCAN_RESYNC'].includes(payload.event ?? '') &&
-          (payload.count ?? 0) > 0
+        }
+        if (
+          ['INDEX_CHANGED', 'SCAN_COMPLETE', 'SCAN_RESYNC'].includes(
+            payload.event ?? '',
+          ) &&
+          ((payload.count ?? 0) > 0 || !!payload.removedPaths?.length)
         ) {
           dispatch(notifyIndexChanged());
         }
@@ -108,11 +111,11 @@ export default function FileManager() {
     <FileDetailsDialog />
     <SettingsDialog />
     <LongOperationDialog />
+    <DeleteConfirmationDialog />
   </>
 
   return (
-    <>
-      <NavigationContainer
+    <NavigationContainer
         initialState={state}
         theme={{
           ...(theme.isDark ? DarkTheme : DefaultTheme),
@@ -163,7 +166,6 @@ export default function FileManager() {
             }}
           />
         </Stack.Navigator>
-      </NavigationContainer>
-    </>
+    </NavigationContainer>
   );
 }

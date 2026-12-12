@@ -1,4 +1,4 @@
-package com.telenko.filemanager.indexer
+package com.telenko.filemanager.indexer.providers.media
 
 import android.content.Context
 import android.database.ContentObserver

@@ -152,7 +152,7 @@
     },
     {
       "id": "5:6229189450526791095",
-      "lastPropertyId": "4:2049835961281153764",
+      "lastPropertyId": "5:1107987194156251020",
       "name": "IndexerStateEntity",
       "properties": [
         {
@@ -167,14 +167,14 @@
           "type": 6
         },
         {
-          "id": "3:3571871297232693570",
-          "name": "documentLastModifiedDate",
-          "type": 6
-        },
-        {
           "id": "4:2049835961281153764",
           "name": "isFirstScanCompleted",
           "type": 1
+        },
+        {
+          "id": "5:1107987194156251020",
+          "name": "mediaLastAddedDate",
+          "type": 6
         }
       ],
       "relations": []
@@ -203,7 +203,8 @@
     6641512481826601565,
     1216997070349331395,
     8346089213624150726,
-    2971830117096716213
+    2971830117096716213,
+    3571871297232693570
   ],
   "retiredRelationUids": [],
   "version": 1

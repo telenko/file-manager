@@ -25,17 +25,14 @@ const EMPTY_FILE_RECORD: Record<string, DirItem> = {};
 export const adaptIndexedItemIntoDirItem = (
   indexedFile: IndexedFile,
 ): DirItem => {
-  const hasFileExtensionRegex = /\/[^\/]+\.[a-zA-Z0-9]+$/;
-  const isFileCheck = hasFileExtensionRegex.test(indexedFile.filePath);
-
   return {
     ctimeMs: undefined,
     mtimeMs: indexedFile.lastModified,
     name: indexedFile.filePath.split('/').pop() ?? '',
     path: indexedFile.filePath,
     size: indexedFile.fileSize,
-    isFile: isFileCheck,
-    isDirectory: !isFileCheck,
+    isFile: true,
+    isDirectory: false,
   };
 };
 
@@ -118,7 +115,6 @@ export const useIndexDataManager: DataManagerHookType = ({
       isActive,
       onCompleteWrapper,
     );
-
   const loadWrapper = useCallback(async (preferCache?: boolean) => {
     if (
       preferCache &&
@@ -155,11 +151,12 @@ export const useIndexDataManager: DataManagerHookType = ({
 
     previousIndexRevisionRef.current = indexRevision;
     void reload();
-  }, [indexRevision, isActive, reload]);
+  }, [indexRevision, isActive, reload, selectedMediaTypesKey]);
 
   return {
     isActive,
     load: loadWrapper,
+    refresh: reload,
     dirItems: items,
     layoutItems,
     isLoading,

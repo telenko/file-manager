@@ -19,6 +19,12 @@ type FileManagerState = {
   fileDetails: DirItem | null;
   longOperation: FileLongOperationType | null;
   searchIndexProgress: SearchIndexProgress;
+  deleteConfirmationQueue: DeleteConfirmationRequest[];
+};
+
+export type DeleteConfirmationRequest = {
+  requestId: string;
+  itemCount: number;
 };
 
 export type SearchIndexProgress = {
@@ -45,6 +51,7 @@ const initialState: FileManagerState = {
     indexedFiles: 0,
     totalFiles: 0,
   },
+  deleteConfirmationQueue: [],
 };
 
 const fileManagerSlice = createSlice({
@@ -97,6 +104,17 @@ const fileManagerSlice = createSlice({
         percentage: Math.max(0, Math.min(100, action.payload.percentage)),
       };
     },
+    queueDeleteConfirmation(
+      state,
+      action: PayloadAction<DeleteConfirmationRequest>,
+    ) {
+      state.deleteConfirmationQueue.push(action.payload);
+    },
+    removeDeleteConfirmation(state, action: PayloadAction<string>) {
+      state.deleteConfirmationQueue = state.deleteConfirmationQueue.filter(
+        request => request.requestId !== action.payload,
+      );
+    },
   },
 });
 
@@ -114,5 +132,7 @@ export const {
   setFileDetails,
   setLongOperation,
   setSearchIndexProgress,
+  queueDeleteConfirmation,
+  removeDeleteConfirmation,
 } = fileManagerSlice.actions;
 export default fileManagerSlice.reducer;

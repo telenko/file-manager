@@ -29,8 +29,8 @@ type FileTreeListProps = {
   layoutProvider: LayoutProvider;
   rowRenderer: (type: string | number, item: LayoutItem) => React.ReactElement;
   listStyle?: ViewStyle;
-  dirLoading: boolean;
-  reloadDir: () => void;
+  isRefreshing: boolean;
+  onRefresh: () => void;
   timestamps: (number | undefined)[];
   scrollIndicator: ScrollIndicatorContextType;
   loadNext?: () => void;
@@ -45,8 +45,8 @@ const FileTreeList = forwardRef<FileTreeListRef, FileTreeListProps>(
       layoutProvider,
       rowRenderer,
       listStyle,
-      dirLoading,
-      reloadDir,
+      isRefreshing,
+      onRefresh,
       timestamps,
       scrollIndicator,
       loadNext,
@@ -157,8 +157,8 @@ const FileTreeList = forwardRef<FileTreeListRef, FileTreeListProps>(
     );
 
     const refreshControl = useMemo(
-      () => <RefreshControl refreshing={dirLoading} onRefresh={reloadDir} />,
-      [dirLoading, reloadDir],
+      () => <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />,
+      [isRefreshing, onRefresh],
     );
 
     return (

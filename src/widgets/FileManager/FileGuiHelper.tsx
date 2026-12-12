@@ -1,9 +1,6 @@
-import { Alert } from 'react-native';
-import i18n from '../../i18n/i18n';
 import { DirItem, FileApi } from '../../services/FileApi';
 import { StackActions, type NavigationProp } from '@react-navigation/native';
 import { FileManagerNavigation } from '../../common/types/navigation';
-import { getGlobalExceptionHandler } from '../../common/components/ExceptionHandler';
 
 export const getRouteMetadatas = (
   navigator: NavigationProp<FileManagerNavigation>,
@@ -27,47 +24,6 @@ export const getRouteDirectory = (
 };
 
 export const FileGuiHelper = {
-  deleteContent: (
-    files: DirItem[],
-    onDeleteStart?: () => void,
-  ): Promise<boolean> => {
-    let resolved = false;
-    return new Promise((resolve, reject) => {
-      Alert.alert(
-        i18n.t('delete'),
-        files.length === 1
-          ? i18n.t('deleteConfirm')
-          : i18n.t('deleteConfirmPlural', { n: files.length }),
-        [
-          {
-            text: i18n.t('cancel'),
-            style: 'cancel',
-          },
-          {
-            text: i18n.t('delete'),
-            onPress: async () => {
-              onDeleteStart?.();
-              await new Promise(r => setTimeout(r, 500));
-              await FileApi.deleteItemsBatched(files).catch(
-                getGlobalExceptionHandler()?.handleError,
-              );
-              resolved = true;
-              resolve(true);
-            },
-            style: 'destructive',
-          },
-        ],
-        {
-          cancelable: true,
-          onDismiss: () => {
-            if (!resolved) {
-              resolve(false);
-            }
-          },
-        },
-      );
-    });
-  },
   copyContent: (
     contents: DirItem[],
     navigator: NavigationProp<FileManagerNavigation>,

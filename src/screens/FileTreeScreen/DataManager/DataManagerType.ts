@@ -9,6 +9,7 @@ export type DataManagerType = {
   dirItems: DirItem[];
   layoutItems: LayoutItem[];
   isLoading: boolean;
+  refresh?: () => Promise<void>;
   isLoadingNext?: boolean;
   error?: Error | null;
   loadingDone?: boolean;
