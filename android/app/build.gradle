@@ -76,7 +76,24 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+            resValue "string", "app_name", "[DEV] File Manager"
         }
+        snapshot {
+            initWith release
+
+            applicationIdSuffix ".snapshot"
+            versionNameSuffix "-snapshot"
+
+            signingConfig signingConfigs.debug
+
+            // Use release variants of dependencies when snapshot isn't available
+            matchingFallbacks = ['release']
+
+            resValue "string", "app_name", "[SNAPSHOT] File Manager"
+        }
+
         release {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.

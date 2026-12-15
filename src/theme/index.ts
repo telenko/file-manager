@@ -9,7 +9,7 @@ const shared = {
   toggleBtnHeight: 37,
   primaryLoaderSize: 60,
   radii: {
-    small: 4,
+    small: 3,
     medium: 8,
     large: 10,
     xlarge: 12,
@@ -24,7 +24,7 @@ const shared = {
   },
   layout: {
     GRID_WIDTH_BASE: 100,
-    GRID_HEIGHT: 110,
+    GRID_HEIGHT: 100,
     LIST_HEIGHT: 70,
   },
   linkOverlayColor: 'rgba(205, 233, 255, 0.76)',

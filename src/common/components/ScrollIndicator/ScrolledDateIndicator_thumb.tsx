@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   },
   indicator: {
     position: 'absolute',
-    right: 5,
+    right: 10 + 2,
     height: THUMB_HEIGHT,
     width: THUMB_EXPANDED_WIDTH,
     display: 'flex',

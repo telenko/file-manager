@@ -35,7 +35,7 @@ import StorageSelect from './StorageSelect';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import SelectorAction from './SelectorAction';
 import {
-  calcGridColumns,
+  useGridColumns,
 } from '../../common/utils/layout';
 import {
   SEARCH_INDEX_PATH,
@@ -81,6 +81,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
   const theme = useTheme();
   const targetScrollPath = routeMetadatas.scrollTo;
   const { width: SCREEN_WIDTH } = useWindowDimensions();
+  const { TILE_BASE, TILE_HEIGHT } = useGridColumns();
   const scrollIndicator = useScrollIndicatorState();
   const navigator = useNavigation();
   const { t } = useTranslation();
@@ -249,8 +250,8 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
         index => (isGroupHeaderItem(layoutItemsRef.current[index]) ? 2 : 1),
         (type, dim) => {
           if (type === 2) {
-            dim.width = SCREEN_WIDTH - 20;
-            dim.height = 40;
+            dim.width = SCREEN_WIDTH;
+            dim.height = 50;
             return;
           }
 
@@ -258,14 +259,8 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             dim.width = SCREEN_WIDTH;
             dim.height = theme.layout.LIST_HEIGHT;
           } else {
-            dim.width =
-              SCREEN_WIDTH /
-                calcGridColumns(
-                  SCREEN_WIDTH,
-                  theme.layout.GRID_WIDTH_BASE,
-                ) -
-              5;
-            dim.height = theme.layout.GRID_HEIGHT;
+            dim.width = TILE_BASE;
+            dim.height = TILE_HEIGHT;
           }
         },
       ),
@@ -309,16 +304,6 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             : undefined,
       ),
     [layoutItems],
-  );
-
-  const listStyle = useMemo(
-    () =>
-      fileManager.layout === 'grid'
-        ? {
-          marginTop: -5,
-        }
-        : undefined,
-    [fileManager.layout],
   );
 
   const verifyVisibleFiles = useCallback((paths: string[]) => {
@@ -366,7 +351,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             width: '100%',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: 10,
+            marginBottom: 5,
           }}></View>
         {layoutItems.length === 0 ? (
           <ScrollView
@@ -393,7 +378,6 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             dataProvider={dataProvider}
             layoutProvider={layoutProvider}
             rowRenderer={rowRenderer}
-            listStyle={listStyle}
             isRefreshing={isRefreshing}
             onRefresh={refreshList}
             timestamps={timestamps}
@@ -510,12 +494,14 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'column',
     justifyContent: 'space-between',
-    padding: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 0,
     position: 'relative',
     flex: 1,
   },
   breadCrumbsContainer: {
     marginBottom: 10,
+    marginHorizontal: 10,
   },
   actionButtonContainer: {
     alignItems: 'center',
@@ -539,8 +525,8 @@ const styles = StyleSheet.create({
     // flex: 1,
     marginTop: -10,
     marginBottom: -5,
-    // paddingBottom: 10,
-    marginHorizontal: 0,
+    paddingBottom: 5,
+    marginHorizontal: 10,
     justifyContent: 'center',
   },
   searchBar: {

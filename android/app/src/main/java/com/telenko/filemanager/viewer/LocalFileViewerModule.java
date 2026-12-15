@@ -218,7 +218,13 @@ public class LocalFileViewerModule extends ReactContextBaseJavaModule {
     }
 
     private Uri buildNonMediaUri(String filePath) {
-        return FileProvider.getUriForFile(getCurrentActivity(), "com.telenko.filemanager.fileprovider", new File(filePath));
+        String authority = reactContext.getPackageName() + ".fileprovider";
+
+        return FileProvider.getUriForFile(
+            reactContext,
+            authority,
+            new File(filePath)
+        );
     }
 
     private String getMimeType(String filePath) {

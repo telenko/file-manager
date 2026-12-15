@@ -19,7 +19,7 @@ import {
 } from '../FileTreeContext';
 import { useExceptionHandler } from '../../../common/components/ExceptionHandler';
 import VideoThumbnail from '../../../common/components/VideoThumbnail';
-import { calcGridColumns } from '../../../common/utils/layout';
+import { useGridColumns } from '../../../common/utils/layout';
 import { specialFolderIcon } from '../specialFoldersIcons';
 import { useSearchQueryRef } from '../SearchQueryContext';
 
@@ -27,8 +27,6 @@ type DirItemProps = {
   item: DirectoryItemType;
 };
 
-const GRID_GAP_SINGLE = 2.5;
-const GRID_DESCRIPTION_HEIGHT = 20;
 
 const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
   const theme = useTheme();
@@ -38,13 +36,12 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
   const navigation = useNavigation();
   const searchQueryRef = useSearchQueryRef();
   const exceptionHandler = useExceptionHandler();
-  const { width } = useWindowDimensions();
-  
-  const GRID_WIDTH =
-    width / calcGridColumns(width, theme.layout.GRID_WIDTH_BASE) - 5;
-  const ICON_SIZE = GRID_WIDTH - 20;
-  const GRID_HEIGHT = theme.layout.GRID_HEIGHT;
-  
+  // const { width } = useWindowDimensions();
+
+  const { TILE_BASE, TILE_HEIGHT, TILE_DESCRIPTION_HEIGHT, TILE_GAP } = useGridColumns();
+
+  const ICON_SIZE = TILE_BASE - 20;
+
   const routeMetadatas = getRouteMetadatas(navigation);
   const mode: FileScreenProps['route']['params']['mode'] = routeMetadatas?.mode;
 
@@ -66,7 +63,7 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
       return (
         <VideoThumbnail
           file={item}
-          width={GRID_WIDTH - GRID_GAP_SINGLE * 2 - 10}
+          width={TILE_BASE - TILE_GAP}
           iconRadius={iconRadius}
         />
       );
@@ -114,7 +111,7 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
       );
     }
     return <Icon size={ICON_SIZE} color={theme.fileColor} source="file" />;
-  }, [item, GRID_WIDTH, ICON_SIZE, theme, iconRadius]);
+  }, [item, TILE_BASE, TILE_GAP, ICON_SIZE, theme, iconRadius]);
 
   // Event handlers wrapped in useCallback
   const handleLongPress = useCallback(() => {
@@ -158,7 +155,7 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
   }, [togglePath, item.path]);
 
   return (
-    <View style={styles.outerContainer}>
+    <View style={[styles.outerContainer, { width: TILE_BASE, height: TILE_HEIGHT }]}>
       <Pressable
         onLongPress={handleLongPress}
         onPress={handlePress}
@@ -177,18 +174,18 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
           style={[
             styles.contentContainer,
             {
-              width: GRID_WIDTH - GRID_GAP_SINGLE * 3,
+              width: TILE_BASE - TILE_GAP,
               height:
-                GRID_HEIGHT -
-                GRID_DESCRIPTION_HEIGHT -
-                GRID_GAP_SINGLE * 2,
-              marginTop: item.isDirectory ? 12 : 5,
+                TILE_HEIGHT -
+                TILE_DESCRIPTION_HEIGHT -
+                TILE_GAP,
+              paddingTop: FileApi.isFileViewable(item) ? 0 : 15,
             },
           ]}
         >
           {content}
         </View>
-        <View style={styles.textContainer}>
+        <View style={[styles.textContainer, { height: TILE_DESCRIPTION_HEIGHT }]}>
           <Text
             style={{ fontFamily: theme.mediumText }}
             numberOfLines={1}
@@ -225,9 +222,6 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
 
 const styles = StyleSheet.create({
   outerContainer: {
-    height: '100%',
-    width: '100%',
-    padding: 1,
   },
   pressableContainer: {
     height: '100%',
@@ -237,7 +231,6 @@ const styles = StyleSheet.create({
     padding: 1.5,
   },
   contentContainer: {
-    paddingTop: 5,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -246,7 +239,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     overflow: 'hidden',
-    height: GRID_DESCRIPTION_HEIGHT,
   },
   iconButton: {
     position: 'absolute',
@@ -270,17 +262,12 @@ export default React.memo(DirectoryGridItemView);
 
 export const SkeletonGridItemView = React.memo(() => {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
-  const GRID_WIDTH =
-    width / calcGridColumns(width, theme.layout.GRID_WIDTH_BASE) - 5;
+  const { TILE_BASE, TILE_HEIGHT, TILE_DESCRIPTION_HEIGHT } = useGridColumns();
   return (
     <View
       style={{
-        width: GRID_WIDTH - GRID_GAP_SINGLE * 3,
-        height:
-          theme.layout.GRID_HEIGHT -
-          GRID_DESCRIPTION_HEIGHT -
-          GRID_GAP_SINGLE * 2,
+        width: TILE_BASE - 1,
+        height: TILE_HEIGHT - TILE_DESCRIPTION_HEIGHT,
         backgroundColor: theme.skeletonColor,
         opacity: 0.5,
         borderRadius: theme.radii.small,
