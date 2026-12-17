@@ -25,6 +25,7 @@ import VideoThumbnail from '../../../common/components/VideoThumbnail';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../store';
 import { useSearchQueryRef } from '../SearchQueryContext';
+import { specialFolderIcon } from '../specialFoldersIcons';
 
 type DirItemProps = {
   item: DirectoryItemType;
@@ -243,7 +244,7 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
             <Icon
               size={ICON_SIZE}
               color={item.isDirectory ? theme.folderColor : theme.fileColor}
-              source={item.isDirectory ? 'folder' : 'file'}
+              source={item.isDirectory ? specialFolderIcon(item.path) || 'folder' : 'file'}
             />
           </View>
         )
@@ -251,27 +252,27 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
       right={
         multiSelectActivated
           ? () => (
-              <View style={{ marginRight: RIGHT_ICON_OFFSET }}>
-                <IconButton
-                  style={{
-                    width: theme.selectionIconSize,
-                    height: theme.selectionIconSize,
-                  }}
-                  size={theme.selectionIconSize}
-                  icon={
-                    isSelected
-                      ? 'check-circle'
-                      : 'checkbox-blank-circle-outline'
-                  }
-                  iconColor={theme.selectionColor}
-                  onPress={() => {
-                    togglePath(item.path);
-                  }}
-                />
-              </View>
-            )
+            <View style={{ marginRight: RIGHT_ICON_OFFSET }}>
+              <IconButton
+                style={{
+                  width: theme.selectionIconSize,
+                  height: theme.selectionIconSize,
+                }}
+                size={theme.selectionIconSize}
+                icon={
+                  isSelected
+                    ? 'check-circle'
+                    : 'checkbox-blank-circle-outline'
+                }
+                iconColor={theme.selectionColor}
+                onPress={() => {
+                  togglePath(item.path);
+                }}
+              />
+            </View>
+          )
           : operationsAllowed
-          ? () => (
+            ? () => (
               <Menu
                 visible={menuOpen}
                 onDismiss={() => setMenuOpen(false)}
@@ -296,7 +297,7 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
                 ))}
               </Menu>
             )
-          : () => null
+            : () => null
       }
       onLongPress={() => {
         if (!operationsAllowed) {

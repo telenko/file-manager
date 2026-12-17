@@ -1,6 +1,8 @@
 {
     "title": "Менеджер файлів",
     "deviceRoot": "Сховище",
+    "allFilesRoot": "Усі файли",
+    "searchPlaceholder": "Пошук файлів...",
     "grantPermission": "Надати дозвіл",
     "permissionRequired": "Потрібен дозвіл на доступ до сховища",
     "permissionRequiredDescription": "Ми потребуємо доступу до вашого сховища, щоб керувати файлами на вашому пристрої.",

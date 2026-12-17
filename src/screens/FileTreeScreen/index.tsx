@@ -58,6 +58,7 @@ import { SearchQueryProvider, useSearchQuery } from './SearchQueryContext';
 import { useScrollToIndexEffect } from './useScrollToIndex';
 import { LoadingOverlay } from '../../common/components/LoadingOverlay';
 import { useTheme } from '../../theme';
+import { MaterialLoader } from '../../common/components/MaterialLoader';
 
 export type FileScreenProps = {
   route: {
@@ -165,7 +166,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
       headerRight: () =>
         fileManager.longOperation ? (
           <View style={{ marginRight: 10 }}>
-            <ActivityIndicator size={24} />
+            <MaterialLoader speed={2} size={30} />
           </View>
         ) : isMultiSelectActivated ? (
           <SelectorAction
@@ -363,7 +364,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             }}
             refreshControl={
               <RefreshControl
-                refreshing={isRefreshing}
+                refreshing={isRefreshing || dataManager.isLoading}
                 onRefresh={refreshList}
               />
             }>
@@ -379,6 +380,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             layoutProvider={layoutProvider}
             rowRenderer={rowRenderer}
             isRefreshing={isRefreshing}
+            isLoading={dataManager.isLoading}
             onRefresh={refreshList}
             timestamps={timestamps}
             scrollIndicator={scrollIndicator}

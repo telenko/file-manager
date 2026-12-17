@@ -1,6 +1,8 @@
 {
     "title": "Administrador de archivos",
     "deviceRoot": "Almacenamiento",
+    "allFilesRoot": "Todos los archivos",
+    "searchPlaceholder": "Buscar archivos...",
     "grantPermission": "Conceder permiso",
     "permissionRequired": "Permiso de almacenamiento requerido",
     "permissionRequiredDescription": "Necesitamos acceso a su almacenamiento para gestionar archivos en su dispositivo.",

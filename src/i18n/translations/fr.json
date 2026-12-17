@@ -1,6 +1,8 @@
 {
     "title": "Gestionnaire de fichiers",
     "deviceRoot": "Stockage",
+    "allFilesRoot": "Tous les fichiers",
+    "searchPlaceholder": "Rechercher des fichiers...",
     "grantPermission": "Accorder la permission",
     "permissionRequired": "Permission de stockage requise",
     "permissionRequiredDescription": "Nous avons besoin d'accéder à votre stockage pour gérer les fichiers sur votre appareil.",

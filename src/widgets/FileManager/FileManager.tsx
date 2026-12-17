@@ -28,6 +28,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { MaterialLoader } from '../../common/components/MaterialLoader';
 
 const Stack = createNativeStackNavigator<FileManagerNavigation>();
 export default function FileManager() {
@@ -97,10 +98,7 @@ export default function FileManager() {
           justifyContent: 'center',
           alignItems: 'center',
         }}>
-        <ActivityIndicator
-          size={theme.primaryLoaderSize}
-          color={theme.selectionColor}
-        />
+        <MaterialLoader speed={2} size={50} />
       </View>
     );
   }
@@ -116,56 +114,56 @@ export default function FileManager() {
 
   return (
     <NavigationContainer
-        initialState={state}
-        theme={{
-          ...(theme.isDark ? DarkTheme : DefaultTheme),
-          colors: {
-            ...(theme.isDark ? DarkTheme : DefaultTheme).colors,
-            primary: theme.selectionColor,
-            background: theme.backgroundColor,
-            card: theme.surfaceColor,
-            text: theme.textColor,
-            border: theme.outlineColor,
+      initialState={state}
+      theme={{
+        ...(theme.isDark ? DarkTheme : DefaultTheme),
+        colors: {
+          ...(theme.isDark ? DarkTheme : DefaultTheme).colors,
+          primary: theme.selectionColor,
+          background: theme.backgroundColor,
+          card: theme.surfaceColor,
+          text: theme.textColor,
+          border: theme.outlineColor,
+        },
+      }}>
+      {dialogs}
+      <Stack.Navigator
+        screenOptions={{
+          header: props => <AppHeader {...props} />,
+          contentStyle: {
+            backgroundColor: theme.backgroundColor,
+            marginTop: insets.top,
+            marginLeft: insets.left,
+            marginRight: insets.right,
+            marginBottom: insets.bottom,
           },
         }}>
-        {dialogs}
-        <Stack.Navigator
-          screenOptions={{
-            header: props => <AppHeader {...props} />,
-            contentStyle: {
-              backgroundColor: theme.backgroundColor,
-              marginTop: insets.top,
-              marginLeft: insets.left,
-              marginRight: insets.right,
-              marginBottom: insets.bottom,
-            },
-          }}>
-          <Stack.Screen
-            name="FileTree"
-            options={{
-              title: '',
-              headerRight: () => <DefaultFolderActions />,
-            }}
+        <Stack.Screen
+          name="FileTree"
+          options={{
+            title: '',
+            headerRight: () => <DefaultFolderActions />,
+          }}
+          // @ts-ignore
+          component={FileTreeScreen}
+        // initialParams={{
+        //   // @ts-ignore
+        //   route: FileApi.ROOT_PATH,
+        // }}
+        />
+        <Stack.Screen
+          name="ImageViewer"
+          options={{
+            title: t('imageViewer'),
+          }}
+          // @ts-ignore
+          component={ImagePreviewScreen}
+          initialParams={{
             // @ts-ignore
-            component={FileTreeScreen}
-          // initialParams={{
-          //   // @ts-ignore
-          //   route: FileApi.ROOT_PATH,
-          // }}
-          />
-          <Stack.Screen
-            name="ImageViewer"
-            options={{
-              title: t('imageViewer'),
-            }}
-            // @ts-ignore
-            component={ImagePreviewScreen}
-            initialParams={{
-              // @ts-ignore
-              route: null,
-            }}
-          />
-        </Stack.Navigator>
+            route: null,
+          }}
+        />
+      </Stack.Navigator>
     </NavigationContainer>
   );
 }

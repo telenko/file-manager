@@ -14,6 +14,7 @@ import { useTheme } from '../../../theme';
 import { useDispatch, useSelector } from 'react-redux';
 import { setSource } from '../../../store/fileTreeSlice';
 import { RootState } from '../../../store';
+import { useTranslation } from 'react-i18next';
 
 const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
   const theme = useTheme();
@@ -23,13 +24,13 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
   const navigator = useNavigation();
   const { width } = useWindowDimensions();
   const source = useSelector((state: RootState) => state.fileTree.source);
-
+  const { t } = useTranslation();
   const isSearchMode = source === 'search';
 
   const matchingRoot = isSearchMode
     ? null
     : fileManager.roots.find(r => route.includes(r.path)) ??
-      fileManager.roots[0];
+    fileManager.roots[0];
 
   return (
     <Menu
@@ -54,14 +55,14 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
               size={20}
               source={
                 isSearchMode
-                  ? 'magnify'
+                  ? 'creation'
                   : matchingRoot?.isMainDeviceStorage
-                  ? 'memory'
-                  : 'sd'
+                    ? 'memory'
+                    : 'sd'
               }
             />
           </View>
-          <Text>{isSearchMode ? 'Search' : matchingRoot?.name}</Text>
+          <Text>{isSearchMode ? t('allFilesRoot') : matchingRoot?.name}</Text>
           <View style={{ marginLeft: 5 }}>
             <Icon size={15} source={'arrow-down'} />
           </View>
@@ -77,17 +78,17 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <Icon size={25} source="magnify" />
+            <Icon source="creation" size={25} />
           </View>
         )}
-        title={'Search'}
+        title={t('allFilesRoot')}
         onPress={() => {
           if (isSearchMode) {
             setOpen(false);
             return;
           }
           dispatch(setSource('search'));
-            fileManager.openSearch(navigator, true);
+          fileManager.openSearch(navigator, true);
           setOpen(false);
         }}
       />

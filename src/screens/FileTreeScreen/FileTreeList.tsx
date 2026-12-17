@@ -30,6 +30,7 @@ type FileTreeListProps = {
   rowRenderer: (type: string | number, item: LayoutItem) => React.ReactElement;
   listStyle?: ViewStyle;
   isRefreshing: boolean;
+  isLoading?: boolean;
   onRefresh: () => void;
   timestamps: (number | undefined)[];
   scrollIndicator: ScrollIndicatorContextType;

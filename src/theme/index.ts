@@ -71,7 +71,8 @@ const lightTheme = {
   indicatorBubbleColor: '#222222',
   onImageColor: 'rgba(255, 255, 255, 0.9)',
   dialogContainer: {
-    borderRadius: 4,
+    paddingTop: 20,
+    paddingBottom: 10,
     backgroundColor: '#fafafa',
   },
   inputContainer: {
@@ -113,7 +114,8 @@ const darkTheme = {
   indicatorColor: '#555b66',
   indicatorBubbleColor: '#30343b',
   dialogContainer: {
-    borderRadius: 4,
+    paddingTop: 20,
+    paddingBottom: 10,
     backgroundColor: '#242329',
   },
   inputContainer: {

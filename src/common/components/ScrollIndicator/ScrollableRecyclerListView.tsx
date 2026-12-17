@@ -57,6 +57,8 @@ export const ScrollableRecyclerListView = forwardRef<
       dateMs,
     } = scrollIndicator;
 
+    const maxVisibleRef = useRef(0);
+
     useImperativeHandle(
       forwardedRef,
       () => ({
@@ -192,8 +194,12 @@ export const ScrollableRecyclerListView = forwardRef<
     const handleVisibleIndicesChanged = useCallback(
       (indices: number[], ...rest: any[]) => {
         const visibleCount = indices.length;
+        if (visibleCount > maxVisibleRef.current) {
+          maxVisibleRef.current = visibleCount;
+        }
+        const stableVisibleCount = Math.max(visibleCount, maxVisibleRef.current);
         const totalCount = timestamps.length;
-        const shouldShow = totalCount >= visibleCount * minIndicatorFactor;
+        const shouldShow = totalCount >= stableVisibleCount * minIndicatorFactor;
         setIndicatorVisible(current =>
           current === shouldShow ? current : shouldShow,
         );

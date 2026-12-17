@@ -13,8 +13,8 @@ const EmptyData = ({ message }: { message: string }) => {
         alignItems: 'center',
         flex: 1,
       }}>
-      <Icon size={theme.sizes.NO_DATA_ICON} color={theme.fileDescriptionColor} source={'cancel'} />
-      <Text style={{ fontFamily: theme.regularText }}>{message}</Text>
+      <Icon size={theme.sizes.NO_DATA_ICON} color={theme.fileDescriptionColor} source={'alert-circle-outline'} />
+      <Text style={{ fontFamily: theme.regularText, marginTop: 10 }}>{message}</Text>
     </View>
   );
 };

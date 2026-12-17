@@ -22,7 +22,6 @@ import { useTheme } from '../../theme';
 import { useSearchQuery } from './SearchQueryContext';
 
 interface DebouncedSearchbarProps {
-  placeholder?: string;
   style?: any;
   inputStyle?: any;
   iconColor?: string;
@@ -44,19 +43,18 @@ const filterMediaTypes: {
   icon: string;
   value: MediaType;
 }[] = [
-  { labelKey: 'mediaTypeImages', icon: 'image-outline', value: 'IMAGE' },
-  { labelKey: 'mediaTypeVideos', icon: 'movie-outline', value: 'VIDEO' },
-  { labelKey: 'mediaTypeMusic', icon: 'music-note', value: 'MUSIC' },
-  {
-    labelKey: 'mediaTypeText',
-    icon: 'file-document-outline',
-    value: 'TEXT',
-  },
-  { labelKey: 'mediaTypeOther', icon: 'file-outline', value: 'OTHER' },
-];
+    { labelKey: 'mediaTypeImages', icon: 'image-outline', value: 'IMAGE' },
+    { labelKey: 'mediaTypeVideos', icon: 'movie-outline', value: 'VIDEO' },
+    { labelKey: 'mediaTypeMusic', icon: 'music-note', value: 'MUSIC' },
+    {
+      labelKey: 'mediaTypeText',
+      icon: 'file-document-outline',
+      value: 'TEXT',
+    },
+    { labelKey: 'mediaTypeOther', icon: 'file-outline', value: 'OTHER' },
+  ];
 
 export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
-  placeholder = 'Search files...',
   style,
   inputStyle,
   iconColor,
@@ -150,6 +148,10 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
     setMediaFilterOpened(false);
   };
 
+  const placeholder = t('searchPlaceholder', {
+    defaultValue: 'Search files...',
+  });
+
   return (
     <>
       <Searchbar
@@ -173,7 +175,7 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
             )}
             <View style={styles.filterAnchor}>
               <IconButton
-                icon="filter"
+                icon="tune-variant"
                 size={20}
                 disabled={!mediaTypesStorageReady}
                 onPress={openMediaFilter}
@@ -195,7 +197,7 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
         <Dialog
           visible={mediaFilterOpened}
           onDismiss={() => setMediaFilterOpened(false)}
-          style={styles.dialog}>
+          style={theme.dialogContainer}>
           <View style={styles.dialogHeader}>
             <View style={styles.dialogHeading}>
               <Text variant="titleLarge" style={styles.dialogTitle}>
@@ -228,7 +230,7 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
                 style={[
                   styles.filterChip,
                   draftMediaTypes.length === filterMediaTypes.length &&
-                    styles.selectedFilterChip,
+                  styles.selectedFilterChip,
                 ]}
                 onPress={() => setDraftMediaTypes([...MEDIA_TYPE_VALUES])}>
                 {t('mediaFilterAllFiles')}
@@ -284,18 +286,12 @@ export const DebouncedSearchbar: React.FC<DebouncedSearchbarProps> = ({
 };
 
 const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
-  dialog: {
-    backgroundColor: theme.filterDialogColor,
-    borderRadius: theme.radii.pill,
-    marginHorizontal: 20,
-  },
   dialogHeader: {
     alignItems: 'flex-start',
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingBottom: 8,
     paddingHorizontal: 24,
-    paddingTop: 24,
   },
   dialogHeading: {
     flex: 1,

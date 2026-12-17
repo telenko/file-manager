@@ -5,7 +5,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../../store';
 import { setVideoPreview } from '../../../store/fileDataSlice';
-import LoadingIndicator from '../LoadingIndicator';
+import { MaterialLoader } from '../MaterialLoader';
 
 const VideoViewer: React.FC<{
   file: Partial<DirItem>;
@@ -68,7 +68,7 @@ const VideoViewer: React.FC<{
         justifyContent: 'center',
         alignItems: 'center',
       }}>
-      {!hasRatio ? <LoadingIndicator size={100} /> : null}
+      {!hasRatio ? <MaterialLoader size={50} speed={2} /> : null}
       <Video
         controls
         source={{

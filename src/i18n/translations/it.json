@@ -1,6 +1,8 @@
 {
     "title": "Gestore File",
     "deviceRoot": "Memoria",
+    "allFilesRoot": "Tutti i File",
+    "searchPlaceholder": "Cerca file...",
     "grantPermission": "Concedi permesso",
     "permissionRequired": "Permesso di archiviazione richiesto",
     "permissionRequiredDescription": "Abbiamo bisogno dell'accesso alla memoria per gestire i file sul tuo dispositivo.",

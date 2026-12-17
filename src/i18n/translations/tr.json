@@ -1,6 +1,8 @@
 {
     "title": "Dosya Yöneticisi",
     "deviceRoot": "Depolama",
+    "allFilesRoot": "Tüm Dosyalar",
+    "searchPlaceholder": "Dosyaları ara...",
     "grantPermission": "İzni Ver",
     "permissionRequired": "Depolama izni gerekli",
     "permissionRequiredDescription": "Cihazınızda dosyaları yönetmek için depolama alanınıza erişim ihtiyacımız var.",
