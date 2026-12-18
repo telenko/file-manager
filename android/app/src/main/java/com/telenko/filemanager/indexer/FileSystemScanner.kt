@@ -3,6 +3,7 @@ package com.telenko.filemanager.indexer
 import android.content.Context
 import androidx.core.content.ContextCompat
 import com.telenko.filemanager.infiniteapi.MediaTypeResolver
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -112,9 +113,9 @@ internal suspend fun findConfirmedMissingFiles(paths: List<String>): List<String
 
 class FileSystemScanner {
     companion object {
-        private const val BATCH_SIZE = 250
+        private const val BATCH_SIZE = 300
         private const val BATCH_DELAY_MS = 25L
-        private const val FULL_SCAN_BATCH_SIZE = 100
+        private const val FULL_SCAN_BATCH_SIZE = 800
         private const val FULL_SCAN_BATCH_DELAY_MS = 100L
     }
 

@@ -1,6 +1,7 @@
 package com.telenko.filemanager.indexer
 
 import android.content.Context
+import com.telenko.filemanager.lifecycle.ForegroundListener
 import com.telenko.filemanager.indexer.providers.FileIndexEventDispatcher
 import com.telenko.filemanager.indexer.providers.FileIndexProviderEvent
 import com.telenko.filemanager.indexer.providers.directory.DirectoryObserverProvider
@@ -31,6 +32,12 @@ class LiveIndexManager(
     private val mediaApiProvider = MediaApiProvider(appContext, stateBox)
     private val scannerWorkerProvider = ScannerWorkerProvider(appContext, fileSystemScanner)
     private var scanScheduled = false
+    private val foregroundListener = ForegroundListener {
+        scope.launch {
+            indexMediator.removeIgnoredPaths()
+        }
+        scannerWorkerProvider.start()
+    }
 
     private val dispatcher = FileIndexEventDispatcher(::onProviderEvent)
 
@@ -47,6 +54,7 @@ class LiveIndexManager(
     fun startListening() {
         directoryObserverProvider.start()
         mediaApiProvider.start()
+        foregroundListener.start()
         if (!scanScheduled) {
             scope.launch {
                 indexMediator.removeIgnoredPaths()
@@ -57,6 +65,7 @@ class LiveIndexManager(
     }
 
     fun stopListening() {
+        foregroundListener.stop()
         directoryObserverProvider.stop()
         mediaApiProvider.stop()
     }
