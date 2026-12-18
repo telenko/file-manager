@@ -28,7 +28,8 @@ class LiveIndexManager(
     val reactBridgeProvider = ReactBridgeProvider()
     val garbageCollectorProvider = GarbageCollectorProvider()
 
-    private val directoryObserverProvider = DirectoryObserverProvider(appContext)
+    // TODO Andrii - observe provider can be removed
+    // private val directoryObserverProvider = DirectoryObserverProvider(appContext)
     private val mediaApiProvider = MediaApiProvider(appContext, stateBox)
     private val scannerWorkerProvider = ScannerWorkerProvider(appContext, fileSystemScanner)
     private var scanScheduled = false
@@ -45,14 +46,14 @@ class LiveIndexManager(
         listOf(
             reactBridgeProvider,
             garbageCollectorProvider,
-            directoryObserverProvider,
+            // directoryObserverProvider,
             mediaApiProvider,
             scannerWorkerProvider
         ).forEach { it.setEventDispatcher(dispatcher) }
     }
 
     fun startListening() {
-        directoryObserverProvider.start()
+        // directoryObserverProvider.start()
         mediaApiProvider.start()
         foregroundListener.start()
         if (!scanScheduled) {
@@ -66,7 +67,7 @@ class LiveIndexManager(
 
     fun stopListening() {
         foregroundListener.stop()
-        directoryObserverProvider.stop()
+        // directoryObserverProvider.stop()
         mediaApiProvider.stop()
     }
 

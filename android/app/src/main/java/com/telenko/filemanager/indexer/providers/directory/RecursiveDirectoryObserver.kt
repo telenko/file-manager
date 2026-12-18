@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.FileObserver
 import com.telenko.filemanager.indexer.FileSystemScanPolicy
 import java.io.File
+import android.util.Log
 
 class RecursiveDirectoryObserver(
     private val rootDirectory: File,
@@ -83,6 +84,7 @@ class RecursiveDirectoryObserver(
     }
 
     private fun dispatchEvent(directory: File, event: Int, relativePath: String?) {
+        Log.d("RecursiveDirectoryObserver", "dispatchEvent: event=$event, relativePath=$relativePath, directory=${directory.absolutePath}")
         val eventType = event and FileObserver.ALL_EVENTS
         val changedPath = relativePath?.let { File(directory, it) } ?: directory
 

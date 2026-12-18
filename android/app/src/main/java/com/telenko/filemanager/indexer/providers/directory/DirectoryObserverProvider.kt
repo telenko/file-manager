@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
+// TODO Andrii - Observer provider can be removed. needs to test if app behaves ok without it
 class DirectoryObserverProvider(
     private val context: Context
 ) : FileIndexProviderInterface {
