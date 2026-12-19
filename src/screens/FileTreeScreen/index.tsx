@@ -32,7 +32,6 @@ import { useBackAction } from '../../common/hooks/useBackAction';
 import { useExceptionHandler } from '../../common/components/ExceptionHandler';
 import DefaultFolderActions from '../../widgets/FileManager/actions/DefaultFolderActions';
 import StorageSelect from './StorageSelect';
-import { ActivityIndicator, Text } from 'react-native-paper';
 import SelectorAction from './SelectorAction';
 import {
   useGridColumns,
@@ -248,11 +247,11 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
   const layoutProvider = useMemo(
     () =>
       new LayoutProvider(
-        index => (isGroupHeaderItem(layoutItemsRef.current[index]) ? 2 : 1),
+        index => (isGroupHeaderItem(layoutItemsRef.current[index]) ? index === 0 ? 3 : 2 : 1),
         (type, dim) => {
-          if (type === 2) {
+          if (type === 2 || type === 3) {
             dim.width = SCREEN_WIDTH;
-            dim.height = 50;
+            dim.height = type === 2 ? 50 : 30;
             return;
           }
 
@@ -267,6 +266,15 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
       ),
     [SCREEN_WIDTH, fileManager.layout, theme],
   );
+
+  const listStyle = useMemo(() => {
+    // for storage tree let's reduce top space since there is no searchbar
+    if (routeMetadatas.source === 'storage') {
+      return {
+        marginTop: -10,
+      }
+    }
+  }, [fileManager.layout, routeMetadatas.source]);
 
   const rowRenderer = useCallback(
     (type: string | number, item: LayoutItem) => {
@@ -312,6 +320,9 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
       console.error('Failed to verify visible indexed files', error);
     });
   }, []);
+
+  const hasSomeActions = routeMetadatas.mode === 'copy' || routeMetadatas.mode === 'move' || isMultiSelectActivated;
+  const needDiscoverNavigationBar = !hasSomeActions && routeMetadatas.source === 'search';
 
   return (
     <View style={styles.root}>
@@ -380,6 +391,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             layoutProvider={layoutProvider}
             rowRenderer={rowRenderer}
             isRefreshing={isRefreshing}
+            listStyle={listStyle}
             isLoading={dataManager.isLoading}
             onRefresh={refreshList}
             timestamps={timestamps}
@@ -396,6 +408,21 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             paddingLeft: 20,
             paddingRight: 20,
           }}>
+          {needDiscoverNavigationBar ? <>
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <ActionButton icon="view-grid"
+                onPress={() => {}}
+                text={t('files')}
+                disabled={false} />
+            </View>
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <ActionButton icon="creation"
+                text={t('discover')}
+                disabled={true} />
+            </View>
+
+
+          </> : null}
           {routeMetadatas.mode === 'copy' ? (
             <ActionButton
               icon="content-copy"

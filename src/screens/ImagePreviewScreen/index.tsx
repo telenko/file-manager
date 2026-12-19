@@ -289,7 +289,8 @@ const styles = StyleSheet.create({
   overlayStatic: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    height: 55,
   },
   overlayAbsolute: {
     position: 'absolute',

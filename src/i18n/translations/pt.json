@@ -2,6 +2,8 @@
     "title": "Gerenciador de Arquivos",
     "deviceRoot": "Armazenamento",
     "allFilesRoot": "Todos os Arquivos",
+    "files": "Arquivos",
+    "discover": "Descobrir (em breve...)",
     "searchPlaceholder": "Pesquisar arquivos...",
     "grantPermission": "Conceder permissão",
     "permissionRequired": "Permissão de armazenamento necessária",

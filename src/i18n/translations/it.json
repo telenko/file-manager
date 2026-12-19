@@ -2,6 +2,8 @@
     "title": "Gestore File",
     "deviceRoot": "Memoria",
     "allFilesRoot": "Tutti i File",
+    "files": "File",
+    "discover": "Scopri (presto...)",
     "searchPlaceholder": "Cerca file...",
     "grantPermission": "Concedi permesso",
     "permissionRequired": "Permesso di archiviazione richiesto",

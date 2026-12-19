@@ -8,7 +8,7 @@ const ActionButton: React.FC<
 > = ({ text, style, textStyle, ...props }) => {
   const theme = useTheme();
   return (
-    <View style={{ justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ justifyContent: 'center', alignItems: 'center', height: 45 }}>
       <IconButton {...props} style={{ marginBottom: -5 }} />
       <Text
         variant="labelSmall"

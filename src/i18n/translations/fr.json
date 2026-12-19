@@ -2,6 +2,8 @@
     "title": "Gestionnaire de fichiers",
     "deviceRoot": "Stockage",
     "allFilesRoot": "Tous les fichiers",
+    "files": "Fichiers",
+    "discover": "Découvrir (bientôt...)",
     "searchPlaceholder": "Rechercher des fichiers...",
     "grantPermission": "Accorder la permission",
     "permissionRequired": "Permission de stockage requise",

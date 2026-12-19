@@ -2,6 +2,8 @@
     "title": "Menedżer Plików",
     "deviceRoot": "Pamięć",
     "allFilesRoot": "Wszystkie Pliki",
+    "files": "Pliki",
+    "discover": "Odkrywaj (wkrótce...)",
     "searchPlaceholder": "Wyszukaj pliki...",
     "grantPermission": "Przyznaj uprawnienie",
     "permissionRequired": "Wymagane uprawnienie do pamięci",

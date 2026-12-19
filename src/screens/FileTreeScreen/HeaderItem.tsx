@@ -38,12 +38,13 @@ const styles = StyleSheet.create({
   groupHeader: {
     width: '100%',
     height: '100%',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     paddingHorizontal: 8,
+    paddingBottom: 5,
+    display: 'flex',
   },
   groupHeaderText: {
     fontSize: 16,
     fontWeight: '600',
-    marginTop: 15,
   },
 });

@@ -2,6 +2,8 @@
     "title": "Dateimanager",
     "deviceRoot": "Speicher",
     "allFilesRoot": "Alle Dateien",
+    "files": "Dateien",
+    "discover": "Entdecken (bald...)",
     "searchPlaceholder": "Dateien durchsuchen...",
     "grantPermission": "Berechtigung erteilen",
     "permissionRequired": "Berechtigung zum Zugriff auf den Speicher erforderlich",

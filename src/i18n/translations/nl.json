@@ -2,6 +2,8 @@
     "title": "Bestandsbeheerder",
     "deviceRoot": "Opslag",
     "allFilesRoot": "Alle Bestanden",
+    "files": "Bestanden",
+    "discover": "Ontdekken (binnenkort...)",
     "searchPlaceholder": "Bestanden zoeken...",
     "grantPermission": "Berechtiging erteilen",
     "permissionRequired": "Toestemming voor opslag vereist",
