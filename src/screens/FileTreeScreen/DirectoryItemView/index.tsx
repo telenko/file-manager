@@ -14,7 +14,6 @@ import {
   getRouteMetadatas,
   useFileManager,
 } from '../../../widgets/FileManager';
-import { type FileScreenProps } from '..';
 import {
   useFileTreeActions,
   useIsMultiSelectActivated,
@@ -45,11 +44,12 @@ const DirectoryItemView: React.FC<DirItemProps> = ({ item }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const exceptionHandler = useExceptionHandler();
 
-  const routeMetadatas = getRouteMetadatas(navigation);
-  const mode: FileScreenProps['route']['params']['mode'] =
-    routeMetadatas?.mode;
+  const [mode, routeSource] = useMemo(() => {
+    const routeMetadatas = getRouteMetadatas(navigation);
+    return [routeMetadatas?.mode, routeMetadatas?.source] as const;
+  }, [navigation]);
   const reduxSource = useSelector((state: RootState) => state.fileTree.source);
-  const source = routeMetadatas?.source ?? reduxSource;
+  const source = routeSource ?? reduxSource;
 
   const operationsAllowed = mode !== 'copy' && mode !== 'move';
 

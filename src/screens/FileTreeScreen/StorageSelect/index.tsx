@@ -12,11 +12,11 @@ import { useNavigation } from '../../../common/hooks/useNavigation';
 import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../../../theme';
 import { useDispatch, useSelector } from 'react-redux';
-import { setSource } from '../../../store/fileTreeSlice';
+import { FileTreeState, setSource } from '../../../store/fileTreeSlice';
 import { RootState } from '../../../store';
 import { useTranslation } from 'react-i18next';
 
-const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
+const StorageSelect: React.FC<{ route: string; mode: FileTreeState['mode']; }> = ({ route, mode }) => {
   const theme = useTheme();
   const fileManager = useFileManager();
   const dispatch = useDispatch();
@@ -25,7 +25,8 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
   const { width } = useWindowDimensions();
   const source = useSelector((state: RootState) => state.fileTree.source);
   const { t } = useTranslation();
-  const isSearchMode = source === 'search';
+  const icCopyOrMove = mode === 'copy' || mode === 'move';
+  const isSearchMode = source === 'search' && !icCopyOrMove;
 
   const matchingRoot = isSearchMode
     ? null
@@ -69,7 +70,7 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
         </TouchableOpacity>
       }
       visible={open}>
-      <List.Item
+      {!icCopyOrMove ? <List.Item
         key={'global_search'}
         left={() => (
           <View
@@ -91,7 +92,7 @@ const StorageSelect: React.FC<{ route: string }> = ({ route }) => {
           fileManager.openSearch(navigator, true);
           setOpen(false);
         }}
-      />
+      /> : null}
       {fileManager.roots.map(root => {
         const isSelectedRoot = !isSearchMode && matchingRoot?.path === root.path;
         return (

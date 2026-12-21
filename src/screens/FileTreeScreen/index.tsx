@@ -160,7 +160,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
       headerTitle: title,
       headerLeft:
         isStorageLevel && !isMultiSelectActivated && !isOperational
-          ? () => <StorageSelect route={route ?? ''} />
+          ? () => <StorageSelect route={route ?? ''} mode={routeMetadatas.mode ?? 'tree'} />
           : undefined,
       headerRight: () =>
         fileManager.longOperation ? (
@@ -267,15 +267,6 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
     [SCREEN_WIDTH, fileManager.layout, theme],
   );
 
-  const listStyle = useMemo(() => {
-    // for storage tree let's reduce top space since there is no searchbar
-    if (routeMetadatas.source === 'storage') {
-      return {
-        marginTop: -10,
-      }
-    }
-  }, [fileManager.layout, routeMetadatas.source]);
-
   const rowRenderer = useCallback(
     (type: string | number, item: LayoutItem) => {
       if (isGroupHeaderItem(item)) {
@@ -351,7 +342,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             ) : null}
             {isOperational && isStorageLevel ? (
               <View style={{ marginLeft: 10 }}>
-                <StorageSelect route={route || ''} />
+                <StorageSelect route={route || ''} mode={routeMetadatas.mode ?? 'tree'} />
               </View>
             ) : null}
           </>
@@ -391,7 +382,6 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
             layoutProvider={layoutProvider}
             rowRenderer={rowRenderer}
             isRefreshing={isRefreshing}
-            listStyle={listStyle}
             isLoading={dataManager.isLoading}
             onRefresh={refreshList}
             timestamps={timestamps}
@@ -411,7 +401,7 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
           {needDiscoverNavigationBar ? <>
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <ActionButton icon="view-grid"
-                onPress={() => {}}
+                onPress={() => { }}
                 text={t('files')}
                 disabled={false} />
             </View>

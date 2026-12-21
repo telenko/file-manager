@@ -11,7 +11,6 @@ import {
   getRouteMetadatas,
   useFileManager,
 } from '../../../widgets/FileManager';
-import { type FileScreenProps } from '..';
 import {
   useFileTreeActions,
   useIsMultiSelectActivated,
@@ -36,14 +35,15 @@ const DirectoryGridItemView: React.FC<DirItemProps> = ({ item }) => {
   const navigation = useNavigation();
   const searchQueryRef = useSearchQueryRef();
   const exceptionHandler = useExceptionHandler();
-  // const { width } = useWindowDimensions();
 
   const { TILE_BASE, TILE_HEIGHT, TILE_DESCRIPTION_HEIGHT, TILE_GAP } = useGridColumns();
 
   const ICON_SIZE = TILE_BASE - 20;
 
-  const routeMetadatas = getRouteMetadatas(navigation);
-  const mode: FileScreenProps['route']['params']['mode'] = routeMetadatas?.mode;
+  const mode = useMemo(() => {
+    const routeMetadatas = getRouteMetadatas(navigation);
+    return routeMetadatas?.mode;
+  }, [navigation]);
 
   const operationsAllowed = mode !== 'copy' && mode !== 'move';
   const multiSelectActivated = useIsMultiSelectActivated();
