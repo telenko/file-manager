@@ -199,10 +199,13 @@ const FileScreenContent: React.FC<FileScreenProps> = stackRoute => {
   );
 
   useEffect(() => {
+    // @TODO Andrii: reloadRequired is global, so different dataManager providers conflicts, for now I set timeout to delay reload to false, but need more stable solution
     if (fileManager.reloadRequired) {
       dataManager.load();
-      fileManager.setReloadRequired(false);
       setSelectedPaths([]);
+      setTimeout(() => {
+        fileManager.setReloadRequired(false);
+      }, 150);
     }
   }, [fileManager.reloadRequired]);
 
