@@ -13,19 +13,37 @@ import java.nio.FloatBuffer
 internal data class SearchIndexRuntime(
     val fileSearchIndexer: FileSearchIndexer,
     val textEmbeddingIndexer: TextEmbeddingIndexer?,
-    val searchIndexManager: SearchIndexManager
-)
+    val searchIndexManager: SearchIndexManager,
+    val visualSession: OrtSession? = null,
+    val textSession: OrtSession? = null
+) {
+    fun close() {
+        try { textSession?.close() } catch (_: Exception) {}
+        try { visualSession?.close() } catch (_: Exception) {}
+    }
+}
 
 internal object SearchIndexRuntimeProvider {
     private const val PREFERENCES_NAME = "ai_assistant_models"
     private const val MODEL_DIRECTORY_KEY = "model_directory"
     private const val MODELS_CONFIGURED_KEY = "models_configured"
+    private const val DEFAULT_MODEL_DIRECTORY = "file-manager-models"
     private const val TEXT_MODEL_FILE = "model_text.onnx"
     private const val VISION_MODEL_FILE = "model_vision.onnx"
     private const val TOKENIZER_FILE = "text_tokenizer.json"
 
     @Volatile
     private var runtime: SearchIndexRuntime? = null
+
+    @Synchronized
+    fun isModelConfigured(context: Context): Boolean {
+        val appContext = context.applicationContext
+        val preferences = appContext.getSharedPreferences(
+            PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        return preferences.getBoolean(MODELS_CONFIGURED_KEY, false)
+    }
 
     @Synchronized
     fun getOrInitialize(context: Context): SearchIndexRuntime {
@@ -36,19 +54,26 @@ internal object SearchIndexRuntimeProvider {
             PREFERENCES_NAME,
             Context.MODE_PRIVATE
         )
-        val storedDirectory = preferences.getString(MODEL_DIRECTORY_KEY, null)
-        val configuredDirectory = storedDirectory?.takeIf(::hasModelFiles)
+        val isConfigured = preferences.getBoolean(MODELS_CONFIGURED_KEY, false)
+        val configuredDirectory = if (isConfigured) resolveModelDirectory(appContext) else null
         return createRuntime(appContext, configuredDirectory).also {
             runtime = it
         }
     }
 
     @Synchronized
+    fun initializeModels(context: Context): Boolean {
+        val appContext = context.applicationContext
+        val resolvedDirectory = resolveModelDirectory(appContext) ?: return false
+        return initializeModels(appContext, resolvedDirectory)
+    }
+
+    @Synchronized
     fun initializeModels(context: Context, modelDirectory: String): Boolean {
         val appContext = context.applicationContext
         val normalizedDirectory = File(modelDirectory).absolutePath
-        require(hasModelFiles(normalizedDirectory)) {
-            "All three model files must exist and be non-empty before initialization."
+        if (!hasModelFiles(normalizedDirectory)) {
+            return false
         }
 
         val preferences = appContext.getSharedPreferences(
@@ -57,17 +82,45 @@ internal object SearchIndexRuntimeProvider {
         )
         val wasPreviouslyConfigured =
             preferences.getBoolean(MODELS_CONFIGURED_KEY, false)
-        if (runtime?.textEmbeddingIndexer != null) {
+        if (wasPreviouslyConfigured && runtime?.textEmbeddingIndexer != null) {
             return false
         }
 
         val nextRuntime = createRuntime(appContext, normalizedDirectory)
+        runtime?.close()
         preferences.edit()
             .putString(MODEL_DIRECTORY_KEY, normalizedDirectory)
             .putBoolean(MODELS_CONFIGURED_KEY, true)
             .apply()
         runtime = nextRuntime
         return !wasPreviouslyConfigured
+    }
+
+    @Synchronized
+    fun disableModels(context: Context) {
+        val appContext = context.applicationContext
+        SearchIndexWorkScheduler.forceStop(appContext)
+        runtime?.close()
+        val preferences = appContext.getSharedPreferences(
+            PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        preferences.edit()
+            .putBoolean(MODELS_CONFIGURED_KEY, false)
+            .apply()
+
+        runtime = createRuntime(appContext, null)
+    }
+
+    private fun resolveModelDirectory(appContext: Context): String? {
+        val preferences = appContext.getSharedPreferences(
+            PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        val candidate = preferences.getString(MODEL_DIRECTORY_KEY, null)
+            ?: File(appContext.filesDir, DEFAULT_MODEL_DIRECTORY).absolutePath
+        val normalized = File(candidate).absolutePath
+        return normalized.takeIf(::hasModelFiles)
     }
 
     private fun createRuntime(
@@ -128,7 +181,9 @@ internal object SearchIndexRuntimeProvider {
             return SearchIndexRuntime(
                 fileSearchIndexer = fileSearchIndexer,
                 textEmbeddingIndexer = TextEmbeddingIndexer(ortEnv, textSession, tokenizer),
-                searchIndexManager = SearchIndexManager(appContext)
+                searchIndexManager = SearchIndexManager(appContext),
+                visualSession = visualSession,
+                textSession = textSession
             )
         } catch (error: Exception) {
             textSession.close()

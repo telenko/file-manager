@@ -80,6 +80,7 @@
     "aiAssistantInitializing": "AI-functies initialiseren...",
     "aiAssistantDownloadAndEnable": "Downloaden en inschakelen",
     "aiAssistantEnableDownloaded": "Gedownloade functies inschakelen",
+    "aiAssistantDisable": "AI-functie uitschakelen",
     "aiAssistantDownloadProgress": "AI-functies downloaden: {{percentage}}%",
     "aiAssistantError": "De AI-assistentfuncties konden niet worden voorbereid.",
     "searchIndexingProgress": "Zoekindexering: {{percentage}}%",

@@ -1,6 +1,10 @@
 import * as RNFS from 'react-native-fs';
-import { Platform } from 'react-native';
-import { downloadModelFiles } from './ModelDownloadService';
+import { NativeModules, Platform } from 'react-native';
+import {
+  disableAiModels,
+  downloadModelFiles,
+  isAiModelsEnabled,
+} from './ModelDownloadService';
 
 jest.mock('react-native-fs', () => ({
   CachesDirectoryPath: '/app/cache',
@@ -57,5 +61,28 @@ describe('downloadModelFiles', () => {
 
     expect(global.fetch).not.toHaveBeenCalled();
     expect(onProgress).toHaveBeenCalledWith(100);
+  });
+
+  it('calls disableModel on NativeModules.SearchFilesModule', async () => {
+    const mockDisableModel = jest.fn().mockResolvedValue(true);
+    NativeModules.SearchFilesModule = {
+      disableModel: mockDisableModel,
+    };
+
+    await disableAiModels();
+
+    expect(mockDisableModel).toHaveBeenCalled();
+  });
+
+  it('reads isModelConfigured from NativeModules.SearchFilesModule', async () => {
+    const mockIsModelConfigured = jest.fn().mockResolvedValue(true);
+    NativeModules.SearchFilesModule = {
+      isModelConfigured: mockIsModelConfigured,
+    };
+
+    const enabled = await isAiModelsEnabled();
+
+    expect(mockIsModelConfigured).toHaveBeenCalled();
+    expect(enabled).toBe(true);
   });
 });

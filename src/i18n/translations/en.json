@@ -80,6 +80,7 @@
   "aiAssistantInitializing": "Initializing AI tools...",
   "aiAssistantDownloadAndEnable": "Download and enable",
   "aiAssistantEnableDownloaded": "Enable downloaded tools",
+  "aiAssistantDisable": "Disable AI feature",
   "aiAssistantDownloadProgress": "Downloading tools: {{percentage}}%",
   "aiAssistantError": "Could not prepare AI assistant tools.",
   "searchIndexingProgress": "Search indexing: {{percentage}}%",

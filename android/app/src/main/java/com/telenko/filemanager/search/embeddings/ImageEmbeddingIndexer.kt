@@ -73,26 +73,32 @@ class ImageEmbeddingIndexer(
         val inputTensor = OnnxTensor.createTensor(ortEnv, floatBuffer, inputShape)
         val inputs = mapOf(session.inputNames.iterator().next() to inputTensor)
 
-        val results = session.run(inputs)
+        try {
+            val results = session.run(inputs)
 
-        val outputName = session.outputNames.iterator().next()
-        Log.d(TAG, "Vision Model Output Node Name: $outputName")
+            val outputName = session.outputNames.iterator().next()
+            Log.d(TAG, "Vision Model Output Node Name: $outputName")
 
-        val outputResult = results.get(outputName)
-        if (!outputResult.isPresent) {
+            val outputResult = results.get(outputName)
+            if (!outputResult.isPresent) {
+                inputTensor.close()
+                results.close()
+                throw Exception("Вихід '$outputName' відсутній у результатах сесії")
+            }
+
+            val outputTensor = outputResult.get() as OnnxTensor
+            val embeddings = FloatArray(outputTensor.floatBuffer.remaining())
+            outputTensor.floatBuffer.get(embeddings)
+
             inputTensor.close()
             results.close()
-            throw Exception("Вихід '$outputName' відсутній у результатах сесії")
+
+            return embeddings
+        } catch (e: Exception) {
+            inputTensor.close()
+            Log.e(TAG, "Failed to run session during embedding extraction", e)
+            throw e
         }
-
-        val outputTensor = outputResult.get() as OnnxTensor
-        val embeddings = FloatArray(outputTensor.floatBuffer.remaining())
-        outputTensor.floatBuffer.get(embeddings)
-
-        inputTensor.close()
-        results.close()
-
-        return embeddings
     }
 
     private fun bitmapToFloatBuffer(bitmap: Bitmap): FloatBuffer {

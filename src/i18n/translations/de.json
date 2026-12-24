@@ -76,6 +76,7 @@
     "aiAssistantInitializing": "KI-Funktionen werden initialisiert...",
     "aiAssistantDownloadAndEnable": "Herunterladen und aktivieren",
     "aiAssistantEnableDownloaded": "Heruntergeladene Funktionen aktivieren",
+    "aiAssistantDisable": "KI-Funktion deaktivieren",
     "aiAssistantDownloadProgress": "KI-Funktionen werden heruntergeladen: {{percentage}}%",
     "aiAssistantError": "Die KI-Assistentenfunktionen konnten nicht vorbereitet werden.",
     "searchIndexingProgress": "Suchindexierung: {{percentage}}%",

@@ -10,7 +10,10 @@ import {
 import { useTheme } from '../../../theme';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../../store';
-import { enableAiAssistant } from '../../../store/aiAssistantSlice';
+import {
+  disableAiAssistant,
+  enableAiAssistant,
+} from '../../../store/aiAssistantSlice';
 
 const AiAssistantTools: React.FC = () => {
   const theme = useTheme();
@@ -50,7 +53,16 @@ const AiAssistantTools: React.FC = () => {
       ) : null}
 
       {status === 'ready' ? (
-        <Text style={{ marginTop: 8 }}>{t('aiAssistantReady')}</Text>
+        <View style={{ marginTop: 8 }}>
+          <Text>{t('aiAssistantReady')}</Text>
+          <Button
+            style={{ marginTop: 10, alignSelf: 'flex-start' }}
+            mode="outlined"
+            textColor={theme.selectionColor}
+            onPress={() => void dispatch(disableAiAssistant())}>
+            {t('aiAssistantDisable')}
+          </Button>
+        </View>
       ) : null}
 
       {status === 'working' ? (

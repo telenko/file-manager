@@ -29,15 +29,22 @@ class SearchFilesModule(private val reactContext: ReactApplicationContext) : Rea
         promise.resolve(params)
     }
 
+    @ReactMethod
+    fun isModelConfigured(promise: Promise) {
+        try {
+            val configured = SearchIndexRuntimeProvider.isModelConfigured(reactContext)
+            promise.resolve(configured)
+        } catch (e: Exception) {
+            promise.reject("CONFIG_ERROR", e.message, e)
+        }
+    }
+
     // 1. ІНІЦІАЛІЗАЦІЯ МОДЕЛЕЙ
     @ReactMethod
-    fun initModel(modelDirectory: String, promise: Promise) {
+    fun initModel(promise: Promise) {
         moduleScope.launch {
             try {
-                val newlyConfigured = SearchIndexRuntimeProvider.initializeModels(
-                    reactContext,
-                    modelDirectory
-                )
+                val newlyConfigured = SearchIndexRuntimeProvider.initializeModels(reactContext)
                 if (newlyConfigured) {
                     FileIndexerFacade.getInstance(reactContext)
                         .resetSearchIndexTimestamps()
@@ -46,10 +53,29 @@ class SearchFilesModule(private val reactContext: ReactApplicationContext) : Rea
                         replaceExisting = true
                     )
                 }
-                promise.resolve(true)
+                promise.resolve(SearchIndexRuntimeProvider.isModelConfigured(reactContext))
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to initialize models", e)
                 promise.reject("INIT_ERROR", e.message, e)
+            }
+        }
+    }
+
+    @ReactMethod
+    fun disableModel(promise: Promise) {
+        moduleScope.launch {
+            try {
+                SearchIndexRuntimeProvider.disableModels(reactContext)
+                FileIndexerFacade.getInstance(reactContext)
+                    .resetSearchIndexTimestamps()
+                SearchIndexWorkScheduler.enqueue(
+                    reactContext,
+                    replaceExisting = true
+                )
+                promise.resolve(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to disable models", e)
+                promise.reject("DISABLE_ERROR", e.message, e)
             }
         }
     }

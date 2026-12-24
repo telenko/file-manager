@@ -47,7 +47,7 @@ class NativeZoomImageView(context: ThemedReactContext) : SubsamplingScaleImageVi
             override fun onScaleChanged(newScale: Float, origin: Int) {
                 val relativeScale = currentRelativeScale(newScale)
                 onZoomChange?.invoke(relativeScale)
-                
+
                 val isDoubleTapOrigin = origin == ORIGIN_DOUBLE_TAP_ZOOM
 
                 if (relativeScale > 1.05f) {
@@ -90,7 +90,7 @@ class NativeZoomImageView(context: ThemedReactContext) : SubsamplingScaleImageVi
     }
 
     fun applyScaleLimits() {
-        val fittedScale = minScale
+        val fittedScale = baseScale ?: minScale
         if (!fittedScale.isFinite() || fittedScale <= 0f) return
 
         baseScale = fittedScale
@@ -100,6 +100,24 @@ class NativeZoomImageView(context: ThemedReactContext) : SubsamplingScaleImageVi
         setMaxScale(maximum)
         setDoubleTapZoomScale((fittedScale * reactDoubleTapScale).coerceIn(minimum, maximum))
         setScaleAndCenter(fittedScale, PointF(sWidth / 2f, sHeight / 2f))
+    }
+
+    fun resetScale() {
+        val fittedScale = baseScale ?: minScale
+        if (!isReady || !fittedScale.isFinite() || fittedScale <= 0f) {
+            zoomActive = false
+            return
+        }
+        val wasZoomed = zoomActive
+        animateScaleAndCenter(fittedScale, PointF(sWidth / 2f, sHeight / 2f))
+            ?.withDuration(220)
+            ?.withEasing(EASE_OUT_QUAD)
+            ?.withInterruptible(true)
+            ?.start()
+        if (!wasZoomed) {
+            onZoomChange?.invoke(1f)
+            onResetAnimationEnd?.invoke()
+        }
     }
 
     fun zoomBy(scaleFactor: Float, focalX: Float, focalY: Float) {
@@ -135,7 +153,7 @@ class NativeZoomImageView(context: ThemedReactContext) : SubsamplingScaleImageVi
                 parent?.requestDisallowInterceptTouchEvent(shouldDisallow)
 
                 setPanEnabled(panGesturesEnabled && event.pointerCount >= minPanPointers)
-                
+
                 if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && event.pointerCount >= 2) {
                     onPinchStart?.invoke()
                 }
@@ -188,6 +206,7 @@ class SubsamplingScaleImageViewManager : SimpleViewManager<NativeZoomImageContai
 
     override fun getCommandsMap(): MutableMap<String, Int> = mutableMapOf(
         COMMAND_ZOOM_BY to COMMAND_ZOOM_BY_ID,
+        COMMAND_RESET_SCALE to COMMAND_RESET_SCALE_ID,
     )
 
     override fun receiveCommand(
@@ -195,14 +214,22 @@ class SubsamplingScaleImageViewManager : SimpleViewManager<NativeZoomImageContai
         commandId: String,
         args: ReadableArray?,
     ) {
-        if (commandId != COMMAND_ZOOM_BY) return
-        requireNotNull(args) { "zoomBy command requires scale factor and focal coordinates" }
-        require(args.size() >= 3) { "zoomBy command requires scale factor and focal coordinates" }
-        root.imageView.zoomBy(
-            args.getDouble(0).toFloat(),
-            args.getDouble(1).toFloat() * root.resources.displayMetrics.density,
-            args.getDouble(2).toFloat() * root.resources.displayMetrics.density,
-        )
+        when (commandId) {
+            COMMAND_ZOOM_BY -> {
+                requireNotNull(args) { "zoomBy command requires scale factor and focal coordinates" }
+                require(args.size() >= 3) { "zoomBy command requires scale factor and focal coordinates" }
+                root.imageView.zoomBy(
+                    args.getDouble(0).toFloat(),
+                    args.getDouble(1).toFloat() * root.resources.displayMetrics.density,
+                    args.getDouble(2).toFloat() * root.resources.displayMetrics.density,
+                )
+            }
+            COMMAND_RESET_SCALE -> {
+                root.post {
+                    root.imageView.resetScale()
+                }
+            }
+        }
     }
 
     override fun createViewInstance(reactContext: ThemedReactContext): NativeZoomImageContainer {
@@ -307,5 +334,7 @@ class SubsamplingScaleImageViewManager : SimpleViewManager<NativeZoomImageContai
     companion object {
         private const val COMMAND_ZOOM_BY = "zoomBy"
         private const val COMMAND_ZOOM_BY_ID = 1
+        private const val COMMAND_RESET_SCALE = "resetScale"
+        private const val COMMAND_RESET_SCALE_ID = 2
     }
 }

@@ -34,6 +34,21 @@ object SearchIndexWorkScheduler {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val legacyWorkCancellationRequested = AtomicBoolean(false)
 
+    /** Cancels any ongoing or scheduled search indexing work. */
+    fun forceStop(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                val workManager = WorkManager.getInstance(appContext)
+                workManager.cancelUniqueWork(WORK_NAME)
+                workManager.cancelUniqueWork(LEGACY_WORK_NAME)
+                Log.i(TAG, "Forced stop of search indexing work")
+            } catch (error: Exception) {
+                Log.e(TAG, "Unable to force stop search indexing work", error)
+            }
+        }
+    }
+
     /** Queues indexing work, optionally replacing the chain or appending after current work. */
     fun enqueue(
         context: Context,

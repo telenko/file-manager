@@ -1,10 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   findNodeHandle,
   NativeSyntheticEvent,
   requireNativeComponent,
   StyleProp,
   UIManager,
+  useWindowDimensions,
   ViewStyle,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -35,6 +36,7 @@ const NativeSubsamplingImageView = requireNativeComponent<NativeImageZoomProps>(
 );
 
 const zoomByCommand = 'zoomBy';
+const resetScaleCommand = 'resetScale';
 
 export const ImageZoom: React.FC<ImageZoomProps> = ({
   uri,
@@ -54,6 +56,29 @@ export const ImageZoom: React.FC<ImageZoomProps> = ({
 }) => {
   const nativeImageRef =
     useRef<React.ElementRef<typeof NativeSubsamplingImageView>>(null);
+
+  const { width, height } = useWindowDimensions();
+  const prevDimensions = useRef({ width, height });
+
+  const resetScale = () => {
+    const reactTag = findNodeHandle(nativeImageRef.current);
+    if (reactTag == null) {
+      return;
+    }
+
+    UIManager.dispatchViewManagerCommand(reactTag, resetScaleCommand, []);
+  };
+
+  useEffect(() => {
+    if (
+      prevDimensions.current.width !== width ||
+      prevDimensions.current.height !== height
+    ) {
+      prevDimensions.current = { width, height };
+      resetScale();
+      onZoomChange?.(1);
+    }
+  }, [width, height, onZoomChange]);
 
   const zoomBy = (scaleFactor: number, focalX: number, focalY: number) => {
     const reactTag = findNodeHandle(nativeImageRef.current);

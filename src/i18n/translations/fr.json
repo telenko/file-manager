@@ -80,6 +80,7 @@
     "aiAssistantInitializing": "Initialisation des outils d’IA...",
     "aiAssistantDownloadAndEnable": "Télécharger et activer",
     "aiAssistantEnableDownloaded": "Activer les outils téléchargés",
+    "aiAssistantDisable": "Désactiver la fonctionnalité IA",
     "aiAssistantDownloadProgress": "Téléchargement des outils d’IA : {{percentage}}%",
     "aiAssistantError": "Impossible de préparer les outils de l’assistant IA.",
     "searchIndexingProgress": "Indexation de recherche : {{percentage}}%",

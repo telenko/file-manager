@@ -80,6 +80,7 @@
     "aiAssistantInitializing": "Ініціалізація інструментів AI...",
     "aiAssistantDownloadAndEnable": "Завантажити й увімкнути",
     "aiAssistantEnableDownloaded": "Увімкнути завантажені інструменти",
+    "aiAssistantDisable": "Вимкнути функцію AI",
     "aiAssistantDownloadProgress": "Завантаження інструментів AI: {{percentage}}%",
     "aiAssistantError": "Не вдалося підготувати інструменти AI-асистента.",
     "searchIndexingProgress": "Індексація пошуку: {{percentage}}%",

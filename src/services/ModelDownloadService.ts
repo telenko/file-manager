@@ -167,9 +167,7 @@ export const downloadModelFiles = async (
   return directory;
 };
 
-export const initializeAiModels = async (
-  directory = getModelDirectory(),
-): Promise<void> => {
+export const initializeAiModels = async (): Promise<void> => {
   if (Platform.OS !== 'android') {
     throw new Error(
       'AI assistant tools are currently available on Android only.',
@@ -177,11 +175,46 @@ export const initializeAiModels = async (
   }
 
   const searchFilesModule = NativeModules.SearchFilesModule as
-    | { initModel: (modelDirectory: string) => Promise<boolean> }
+    | { initModel: () => Promise<boolean> }
     | undefined;
   if (!searchFilesModule?.initModel) {
     throw new Error('The AI model runtime is not available in this app build.');
   }
 
-  await searchFilesModule.initModel(directory);
+  await searchFilesModule.initModel();
 };
+
+export const disableAiModels = async (): Promise<void> => {
+  if (Platform.OS !== 'android') {
+    return;
+  }
+
+  const searchFilesModule = NativeModules.SearchFilesModule as
+    | { disableModel: () => Promise<boolean> }
+    | undefined;
+  if (!searchFilesModule?.disableModel) {
+    return;
+  }
+
+  await searchFilesModule.disableModel();
+};
+
+export const isAiModelsEnabled = async (): Promise<boolean> => {
+  if (Platform.OS !== 'android') {
+    return false;
+  }
+
+  const searchFilesModule = NativeModules.SearchFilesModule as
+    | { isModelConfigured?: () => Promise<boolean> }
+    | undefined;
+  if (!searchFilesModule?.isModelConfigured) {
+    return false;
+  }
+
+  try {
+    return await searchFilesModule.isModelConfigured();
+  } catch {
+    return false;
+  }
+};
+

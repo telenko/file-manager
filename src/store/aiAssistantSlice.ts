@@ -1,14 +1,13 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import {
   areModelFilesDownloaded,
+  disableAiModels,
   downloadModelFiles,
   initializeAiModels,
+  isAiModelsEnabled,
 } from '../services/ModelDownloadService';
 import type { AppThunk } from '.';
-
-export const AI_ASSISTANT_ENABLED_KEY = 'aiAssistantEnabled';
 
 export type AiAssistantStatus =
   | 'checking'
@@ -98,11 +97,10 @@ export const loadAiAssistantState = (): AppThunk<Promise<void>> =>
         return;
       }
 
-      const [modelsDownloaded, storedChoice] = await Promise.all([
+      const [modelsDownloaded, enabled] = await Promise.all([
         areModelFilesDownloaded(),
-        AsyncStorage.getItem(AI_ASSISTANT_ENABLED_KEY),
+        isAiModelsEnabled(),
       ]);
-      const enabled = storedChoice === 'true';
       dispatch(setAiAssistantModelsDownloaded(modelsDownloaded));
       dispatch(setAiAssistantEnabled(enabled));
 
@@ -140,16 +138,36 @@ export const enableAiAssistant = (): AppThunk<Promise<void>> =>
     dispatch(setAiAssistantProgress(0));
 
     try {
-      await AsyncStorage.setItem(AI_ASSISTANT_ENABLED_KEY, 'true');
-      dispatch(setAiAssistantEnabled(true));
-
-      const directory = await downloadModelFiles(percentage => {
+      await downloadModelFiles(percentage => {
         dispatch(setAiAssistantProgress(percentage));
       });
       dispatch(setAiAssistantModelsDownloaded(true));
       dispatch(setAiAssistantStatus('initializing'));
-      await initializeAiModels(directory);
+      await initializeAiModels();
+      dispatch(setAiAssistantEnabled(true));
       dispatch(setAiAssistantStatus('ready'));
+    } catch (error) {
+      dispatch(setAiAssistantError(errorMessage(error)));
+      dispatch(setAiAssistantStatus('error'));
+    }
+  };
+
+export const disableAiAssistant = (): AppThunk<Promise<void>> =>
+  async dispatch => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+
+    dispatch(setAiAssistantStatus('working'));
+    dispatch(setAiAssistantError(''));
+
+    try {
+      await disableAiModels();
+      dispatch(setAiAssistantEnabled(false));
+
+      const downloaded = await areModelFilesDownloaded();
+      dispatch(setAiAssistantModelsDownloaded(downloaded));
+      dispatch(setAiAssistantStatus(downloaded ? 'downloaded' : 'missing'));
     } catch (error) {
       dispatch(setAiAssistantError(errorMessage(error)));
       dispatch(setAiAssistantStatus('error'));
