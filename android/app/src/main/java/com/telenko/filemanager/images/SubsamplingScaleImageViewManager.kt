@@ -131,6 +131,32 @@ class NativeZoomImageView(context: ThemedReactContext) : SubsamplingScaleImageVi
         val sourceFocus = viewToSourceCoord(focusX, focusY) ?: return
         setScaleAndCenter(targetScale, sourceFocus)
     }
+    
+    override fun onSizeChanged(
+        w: Int,
+        h: Int,
+        oldw: Int,
+        oldh: Int
+    ) {
+        super.onSizeChanged(w, h, oldw, oldh)
+
+        if (w == oldw && h == oldh) return
+        if (w <= 0 || h <= 0) return
+
+        post {
+            if (!isReady) return@post
+
+            // The previous fitted scale is no longer valid.
+            baseScale = null
+
+            // Recalculate the fit using the new view dimensions.
+            applyScaleLimits()
+
+            zoomActive = false
+            onZoomChange?.invoke(1f)
+            onResetAnimationEnd?.invoke()
+        }
+    }
 
     // Перевизначаємо головний перехоплювач подій дотику
     override fun onTouchEvent(event: MotionEvent): Boolean {

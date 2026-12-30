@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
-  Dimensions,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -57,31 +56,46 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
   const [file, setFile] = useState<DirItem | null>(null);
 
   // Використовуємо наш новий хук
-  const { imagesInFolderSorted, parentPath } = usePreviewableContextFiles(
-    {
-      route,
-      sort,
-      searchQuery,
-      source
-    }
-  );
+  const { imagesInFolderSorted, parentPath } = usePreviewableContextFiles({
+    route,
+    sort,
+    searchQuery,
+    source,
+  });
 
   const { width, height } = useWindowDimensions();
-  const [isLandscape, setIsLandscape] = useState(width > height);
+  const isLandscape = width > height;
 
-  useEffect(() => {
-    const sub = Dimensions.addEventListener('change', ({ window }) => {
-      setIsLandscape(window.width > window.height);
-    });
-    return () => sub?.remove();
-  }, []);
-
-  const [showActions, setShowActions] = useState(true);
+  const [showActions, setShowActions] = useState(!isLandscape);
   useEffect(() => {
     setShowActions(!isLandscape);
   }, [isLandscape]);
 
-  useEffect(() => {
+  const opacity = useSharedValue(showActions ? 1 : 0);
+  const translateY = useSharedValue(0);
+  const headerTranslateY = useSharedValue(0);
+
+  useLayoutEffect(() => {
+    opacity.value = withTiming(showActions ? 1 : 0, { duration: 200 });
+    translateY.value = withTiming(showActions ? 0 : isLandscape ? 80 : 50, {
+      duration: 250,
+    });
+    headerTranslateY.value = withTiming(showActions ? 0 : -80, {
+      duration: 250,
+    });
+  }, [showActions, isLandscape, opacity, translateY, headerTranslateY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  const animatedHeaderStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: headerTranslateY.value }],
+  }));
+
+  useLayoutEffect(() => {
     navigation.setOptions({
       header: (props: any) => (
         <Animated.View style={[{ flex: 1 }, animatedHeaderStyle]}>
@@ -90,9 +104,9 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
             style={[
               isLandscape
                 ? [
-                    styles.headerAbsolute,
-                    { backgroundColor: theme.imageOverlayColor },
-                  ]
+                  styles.headerAbsolute,
+                  { backgroundColor: theme.imageOverlayColor },
+                ]
                 : null,
             ]}
             headerBackColor={isLandscape ? theme.negativeColor : undefined}
@@ -101,7 +115,7 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
       ),
       headerTitleStyle: isLandscape ? { color: theme.negativeColor } : {},
     });
-  }, [showActions, isLandscape, theme]);
+  }, [showActions, isLandscape, theme, animatedHeaderStyle]);
 
   useEffect(() => {
     return () => {
@@ -114,31 +128,6 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
 
   const { t } = useTranslation();
   const fileManager = useFileManager();
-  const opacity = useSharedValue(1);
-
-  useEffect(() => {
-    opacity.value = withTiming(showActions ? 1 : 0, { duration: 200 });
-  }, [showActions]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [
-      {
-        translateY: withTiming(showActions ? 0 : isLandscape ? 80 : 50, {
-          duration: 250,
-        }),
-      },
-    ],
-  }));
-
-  const animatedHeaderStyle = useAnimatedStyle(() => {
-    const translateY = withTiming(showActions ? 0 : -80, { duration: 250 });
-
-    return {
-      opacity: withTiming(showActions ? 1 : 0, { duration: 250 }),
-      transform: [{ translateY }],
-    };
-  });
 
   // Завантаження метаданих поточного файлу та читання папки, якщо її немає в стейті
   useEffect(() => {
@@ -224,7 +213,9 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
       <Pressable
         style={{ flex: 1 }}
         onPress={() => {
-          if (isLandscape) {
+          if (zooming) {
+            setShowActions(false);
+          } else if (isLandscape) {
             setShowActions(p => !p);
           }
         }}>
@@ -253,31 +244,33 @@ const ImagePreviewScreen: React.FC<ImageViewerScreenProps> = ({
           />
         )}
       </Pressable>
-      {showActions ? (
-        <Animated.View
-          style={[
-            styles.overlayStatic,
-            isLandscape
-              ? [styles.overlayAbsolute, { backgroundColor: theme.imageOverlayColor }]
-              : {},
-            animatedStyle,
-          ]}>
-          {actions.map(action => {
-            return (
-              <ActionButton
-                key={action.text}
-                icon={action.icon}
-                onPress={action.onPress}
-                text={action.text}
-                iconColor={isLandscape ? theme.negativeColor : undefined}
-                textStyle={
-                  isLandscape ? { color: theme.negativeColor } : undefined
-                }
-              />
-            );
-          })}
-        </Animated.View>
-      ) : null}
+      <Animated.View
+        pointerEvents={showActions ? 'auto' : 'none'}
+        style={[
+          styles.overlayStatic,
+          isLandscape
+            ? [
+              styles.overlayAbsolute,
+              { backgroundColor: theme.imageOverlayColor },
+            ]
+            : {},
+          animatedStyle,
+        ]}>
+        {actions.map(action => {
+          return (
+            <ActionButton
+              key={action.text}
+              icon={action.icon}
+              onPress={action.onPress}
+              text={action.text}
+              iconColor={isLandscape ? theme.negativeColor : undefined}
+              textStyle={
+                isLandscape ? { color: theme.negativeColor } : undefined
+              }
+            />
+          );
+        })}
+      </Animated.View>
     </SafeAreaView>
   );
 };

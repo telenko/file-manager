@@ -69,16 +69,16 @@ export const ImageZoom: React.FC<ImageZoomProps> = ({
     UIManager.dispatchViewManagerCommand(reactTag, resetScaleCommand, []);
   };
 
-  useEffect(() => {
-    if (
-      prevDimensions.current.width !== width ||
-      prevDimensions.current.height !== height
-    ) {
-      prevDimensions.current = { width, height };
-      resetScale();
-      onZoomChange?.(1);
-    }
-  }, [width, height, onZoomChange]);
+  // useEffect(() => {
+  //   if (
+  //     prevDimensions.current.width !== width ||
+  //     prevDimensions.current.height !== height
+  //   ) {
+  //     prevDimensions.current = { width, height };
+  //     resetScale();
+  //     onZoomChange?.(1);
+  //   }
+  // }, [width, height, onZoomChange]);
 
   const zoomBy = (scaleFactor: number, focalX: number, focalY: number) => {
     const reactTag = findNodeHandle(nativeImageRef.current);
